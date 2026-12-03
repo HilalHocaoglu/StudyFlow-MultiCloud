@@ -1,0 +1,17 @@
+{
+  "name": "studyflow-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "check": "node --check src/main.js && node --check src/auth.js && node --check src/api.js && node --check src/analytics.js"
+  },
+  "dependencies": {
+    "@azure/msal-browser": "^5.0.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

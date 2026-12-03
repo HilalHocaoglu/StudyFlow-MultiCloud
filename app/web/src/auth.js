@@ -1,0 +1,59 @@
+import {
+  BrowserCacheLocation,
+  PublicClientApplication
+} from "@azure/msal-browser";
+
+const config = window.STUDYFLOW_CONFIG ?? {};
+const configured = Boolean(config.tenantId && config.clientId && config.apiScope
+  && config.tenantId !== "replace-at-deploy" && config.clientId !== "replace-at-deploy");
+
+const msalApp = configured
+  ? new PublicClientApplication({
+      auth: {
+        clientId: config.clientId,
+        authority: `https://login.microsoftonline.com/${config.tenantId}`,
+        redirectUri: window.location.origin,
+        postLogoutRedirectUri: window.location.origin
+      },
+      cache: { cacheLocation: BrowserCacheLocation.SessionStorage }
+    })
+  : null;
+
+export async function initializeAuth() {
+  if (!msalApp) return { configured: false, account: null };
+  await msalApp.initialize();
+  const result = await msalApp.handleRedirectPromise();
+  const account = result?.account ?? msalApp.getActiveAccount() ?? msalApp.getAllAccounts()[0] ?? null;
+  if (account) msalApp.setActiveAccount(account);
+  return { configured: true, account };
+}
+
+export async function signIn() {
+  if (!msalApp) throw new Error("Microsoft Entra yapılandırması dağıtımda henüz eklenmemiş.");
+  await msalApp.loginRedirect({ scopes: ["openid", "profile", config.apiScope] });
+}
+
+export async function signOut() {
+  const account = msalApp?.getActiveAccount();
+  if (account) await msalApp.logoutRedirect({ account, postLogoutRedirectUri: window.location.origin });
+}
+
+export async function getAccessToken() {
+  if (!msalApp) throw new Error("Microsoft Entra yapılandırması bulunamadı.");
+  const account = msalApp.getActiveAccount() ?? msalApp.getAllAccounts()[0];
+  if (!account) throw new Error("Önce Microsoft hesabınla giriş yap.");
+  try {
+    const result = await msalApp.acquireTokenSilent({ account, scopes: [config.apiScope] });
+    return result.accessToken;
+  } catch (error) {
+    if (error instanceof Error && error.name === "InteractionRequiredAuthError") {
+      await msalApp.acquireTokenRedirect({ account, scopes: [config.apiScope] });
+      return "";
+    }
+    throw error;
+  }
+}
+
+export function isAuthConfigured() {
+  return configured;
+}

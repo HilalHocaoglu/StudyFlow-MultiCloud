@@ -61,6 +61,8 @@ PYTHONPATH=app/api python3 -m unittest discover -s app/api/tests -v
 PYTHONPATH=app/processor python3 -m unittest discover -s app/processor/tests -v
 ```
 
+Latest local checks (2026-12-03): all 9 Python unit tests pass; `npm run check` and `npm run build` pass. These checks cover local code only; cloud sign-in, S3 events, and GA4 still need an end-to-end deployment test.
+
 ## Deployment
 
 Deployment instructions will be completed after the Terraform remote-state bootstrap, AWS and Azure OIDC roles, and GitHub Actions workflows are implemented and tested. The intended path is: budget alerts → Terraform bootstrap → Terraform plan on pull request → OIDC deployment after merge to `main` → smoke test → demo recording → `terraform destroy`.
