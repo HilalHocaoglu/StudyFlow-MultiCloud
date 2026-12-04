@@ -59,9 +59,7 @@ Her part kendi ölçütleri geçmeden sonraki partın uygulama kaynaklarına ba�
 
 **Geçiş testi:** İki sağlayıcının bütçe listesinde doğru kapsam ve 5 USD eşik görülür. Azure portalında yalnızca faturalama hesabı görünürse bu part geçmez; abonelik kapsamı/rolü çözülür.
 
-**Şu anki durum (2026-12-03):** AWS'de aylık 5 USD bütçe oluşturuldu; gerçek kullanım %85/%100 ve tahmin %100 eşikleri eklendi. Bildirim adresinin doğrulama durumunu AWS bütçe ayrıntısında tekrar kontrol et. Azure'da `Azure for Students` aboneliği seçildi; Cost Management sihirbazında aylık 5 USD bütçe, gerçek maliyet %85 ve tahmin %100 eşikleri girildi. Azure hesabının giriş e-postasını bildirim alıcısı olarak eklemek için kullanıcı onayı bekleniyor; bütçe henüz kaydedilmedi. **İki platformdaki bütçeler ve AWS e-posta doğrulaması teyit edilene dek hiçbir bulut uygulama kaynağı oluşturulmayacak.**
-
-Azure alıcısı onaylanınca bütçeyi kaydet; listede abonelik kapsamı, aylık dönem, 5 USD tutar ve uyarı koşullarını doğrula. Bütçeler harcamayı durdurmaz.
+**Şu anki durum (2026-12-04):** Azure Budgets ekranında bütçe listesi boş. AWS hesabı 5 USD aylık `studyflow-monthly-guardrail` bütçesini zaten içeriyor; portalda gerçek %85/%100 ve tahmin %100 uyarıları ile doğrulanmış alıcı görüldü. AWS Free Plan ekranı 120 USD kredi, 2027-03-25'e kadar 112 gün ve bu ay 0 USD maliyet gösteriyor. AWS bütçesi Terraform'a import edilecek; Azure 5 USD bütçesi Terraform bootstrap tarafından oluşturulacak. AWS bildiriminde daha önce onaylanan hesap iletişim e-postası, Azure'da abonelikteki Owner rolü kullanılacak. **Azure uyarısı oluşturulup portalda doğrulanana kadar uygulama kaynakları oluşturulmayacak. Bütçeler harcamayı kesmez; ücretsiz plan/kredi koşulları ve toplam maliyet her apply öncesi yeniden kontrol edilecek.**
 
 **Sözlü sınav kartları**
 
@@ -74,11 +72,11 @@ Azure alıcısı onaylanınca bütçeyi kaydet; listede abonelik kapsamı, aylı
 
 ### Part 1 — Terraform, uzak state ve OIDC
 
-- Bütçe korumasını Terraform ile kurduktan sonra uzak state için şifreli, public erişimi kapalı S3 bucket'ı Terraform ile oluştur ve state'i oraya taşı.
-- Azure ve AWS sağlayıcılarını tek ana yığında yönet; OIDC rollerini GitHub deposu ve branch ile sınırla.
+- `infra/bootstrap` önce iki bütçeyi, şifreli/private S3 state bucket'ını, Azure statik site/Entra kayıtlarını ve OIDC rollerini Terraform ile kurar; ilk bootstrap state'i bucket oluşunca S3'e taşınır.
+- `infra/terraform` yalnızca AWS API, DynamoDB, S3, Lambda ve SSM kaynaklarını yönetir. Azure deploy OIDC yetkisi yalnızca statik site Storage hesabına yazabilir; AWS PR plan rolü salt okunur ve GitHub'ın onaylı `terraform-plan` environment'ını ister.
 - Terraform planında yalnızca beklenen kaynakları göster; kodda erişim anahtarı, client secret veya GA4 API secret bulunmasın.
 
-**Geçiş testi:** `terraform fmt -check`, `terraform validate`, plan incelemesi ve gizli değer taraması başarılı. State uzak backend'den okunuyor; rol güven politikaları GitHub OIDC subject'ini sınırlıyor.
+**Geçiş testi:** `terraform fmt -check`, her iki stack için `terraform validate`, plan incelemesi ve gizli değer taraması başarılı. State uzak backend'den okunuyor; rol güven politikaları GitHub OIDC subject'ini ve ayrı plan/deploy izinlerini sınırlıyor.
 
 **Sözlü sınav kartları**
 
@@ -91,7 +89,7 @@ Azure alıcısı onaylanınca bütçeyi kaydet; listede abonelik kapsamı, aylı
 
 ### Part 2 — Entra kimliği ve görev API'si
 
-- Entra uygulamasını SPA olarak kaydet; API için `access_as_user` scope'u tanımla.
+- Entra API ve SPA uygulama kayıtları `infra/bootstrap` tarafından Terraform ile kurulur; API için `access_as_user` delegated scope'u tanımlanır.
 - API Gateway JWT authorizer'ı Entra issuer, API audience ve scope ile yapılandır.
 - Görevleri listeleme, ekleme, tamamlama ve silme işlemlerini AWS Lambda'da uygula. DynamoDB partition key'ini Entra `tid` ve `oid` claim'lerinden türet.
 
@@ -142,9 +140,9 @@ Azure alıcısı onaylanınca bütçeyi kaydet; listede abonelik kapsamı, aylı
 
 ### Part 5 — GitHub Actions CI/CD
 
-- Pull request'te uygulama kontrolleri, Terraform biçim/doğrulama ve Terraform planı çalıştır.
+- Pull request'te uygulama kontrolleri, Terraform biçim/doğrulama ve Terraform planı çalıştır. AWS plan rolüne erişim, onaylı `terraform-plan` GitHub Environment'ı üzerinden verilir; fork PR'ları yalnızca güvenli kontrolleri çalıştırır.
 - `main` branch'ine birleşmede OIDC ile Terraform apply ve Azure static site yayını yap.
-- Plan rolü salt okunur, deploy rolü yalnızca korunan branch için olsun.
+- AWS plan rolü salt okunur; AWS deploy rolü ile Azure site yükleme OIDC'si yalnızca `main` subject'ine bağlıdır. GA4 API secret GitHub Secret'tan SSM `SecureString`'e ephemeral/write-only Terraform değeriyle aktarılır.
 
 **Geçiş testi:** Bir PR run plan üretir; main'e merge başarılı dağıtım yapar. GitHub loglarında cloud access key görünmez; GA4 API secret yalnızca Parameter Store `SecureString` kaynağına yazılır.
 

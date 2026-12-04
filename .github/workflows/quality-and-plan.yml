@@ -1,0 +1,82 @@
+name: Checks and Terraform plan
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studyflow-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: App and Terraform checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/web/package-lock.json
+      - run: npm ci
+        working-directory: app/web
+      - run: npm run check && npm run build
+        working-directory: app/web
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run API and event-function unit tests
+        run: |
+          PYTHONPATH=app/api python -m unittest discover -s app/api/tests -v
+          PYTHONPATH=app/processor python -m unittest discover -s app/processor/tests -v
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.11.4
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive infra
+      - name: Validate bootstrap and application Terraform
+        run: |
+          terraform -chdir=infra/bootstrap init -backend=false -input=false
+          terraform -chdir=infra/bootstrap validate
+          terraform -chdir=infra/terraform init -backend=false -input=false
+          terraform -chdir=infra/terraform validate
+
+  plan:
+    name: Read-only AWS Terraform plan
+    if: ${{ github.event_name == 'pull_request' && vars.TF_STATE_BUCKET != '' && github.event.pull_request.head.repo.full_name == github.repository }}
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: terraform-plan
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.11.4
+      - name: Configure short-lived AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: StudyFlowPullRequestPlan
+      - name: Initialize remote state and plan
+        working-directory: infra/terraform
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+          TF_VAR_azure_tenant_id: ${{ vars.AZURE_TENANT_ID }}
+          TF_VAR_web_origin: ${{ vars.WEB_ORIGIN }}
+          TF_VAR_entra_api_client_id: ${{ vars.ENTRA_API_CLIENT_ID }}
+          TF_VAR_entra_api_identifier_uri: ${{ vars.ENTRA_API_IDENTIFIER_URI }}
+          TF_VAR_ga4_measurement_id: ${{ vars.GA4_MEASUREMENT_ID }}
+        run: |
+          terraform init -input=false -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=studyflow/app/terraform.tfstate" -backend-config="region=${AWS_REGION}" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+          terraform plan -input=false -lock-timeout=2m -no-color
