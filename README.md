@@ -1,87 +1,113 @@
-# StudyFlow-MultiCloud
+# StudyFlow Multi-Cloud
 
-StudyFlow is a small study planner. Students sign in with Microsoft Entra ID, save tasks, and attach private notes to a task. An S3 object-created event processes each upload and updates its task record.
+StudyFlow is a small study planner. A student signs in with Microsoft Entra ID, saves and completes tasks, and attaches a private note file. An AWS S3 `ObjectCreated` event processes each upload, updates DynamoDB, and sends a custom event to Google Analytics 4 (GA4).
 
-> **Project status:** initial implementation is in progress. The AWS/Azure resources, remote Terraform state, CI/CD workflow, cost screenshots, and demo recording are not complete yet. No application cloud resources have been deployed.
+> **Status:** application code, Terraform stacks and CI workflows are prepared and tested. No cloud application stack has been deployed. Live end-to-end checks, cost screenshots and the demo video are pending the approved deployment and recording.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    B[Student browser] -->|Static site| AZ[Azure Blob static website]
-    B -->|Sign in / access token| ENTRA[Microsoft Entra ID]
-    B -->|Bearer token + task API| GW[AWS API Gateway HTTP API]
-    GW -->|JWT validation| L[AWS Lambda API]
-    L --> DB[(DynamoDB)]
-    L -->|Short-lived signed form| B
-    B -->|Direct upload| S3[Private S3 bucket]
-    S3 -->|ObjectCreated event| EVT[AWS Lambda processor]
-    EVT --> DB
-    EVT -->|SecureString read| SSM[AWS Systems Manager Parameter Store]
-    EVT -->|note_processed| GA[Google Analytics 4]
-    B -->|task_created / note_uploaded| GA
+  U[Student browser] -->|Static website| AZ[Azure Blob static website]
+  U -->|Sign-in and token| E[Microsoft Entra ID]
+  U -->|Bearer token| GW[AWS API Gateway HTTP API<br/>JWT authorizer]
+  GW --> L[AWS Lambda API]
+  L --> DB[(DynamoDB on-demand)]
+  L -->|Short-lived upload form| U
+  U -->|Direct upload| S3[Private S3 bucket]
+  S3 -->|ObjectCreated event| F[AWS Lambda processor]
+  F --> DB
+  PS -->|IAM-limited secret read| F
+  F -->|note_processed| GA[Google Analytics 4]
+  U -->|task_created, note_uploaded| GA
+  GH[GitHub Actions] -->|OIDC| AWS[AWS deployment role]
+  GH -->|OIDC, storage-only role| AZ
 ```
 
-## Cloud placement
-
-| Provider | Component | Reason |
+| Provider | Component | Why it is here |
 |---|---|---|
-| Azure | Blob Storage static website | Serves the browser app without an always-on server. |
-| Microsoft | Entra ID app registration | Provides Microsoft sign-in and access tokens for the API. |
-| AWS | API Gateway HTTP API + Lambda | Runs the API per request and validates Entra JWTs at the gateway. |
-| AWS | DynamoDB on-demand | Stores each user's tasks without a continuously running database. |
-| AWS | Private S3 bucket + event Lambda | Keeps uploaded notes private and starts processing on `ObjectCreated`. |
-| AWS | Systems Manager Parameter Store `SecureString` | Keeps the GA4 Measurement Protocol secret out of source code and app settings. |
-| Google | GA4 | Receives front-end custom events and the upload-processed event. |
+| Azure | Static website in Blob Storage | Hosts the browser UI without an always-on server. |
+| Microsoft | Entra ID application registrations | Provides Microsoft sign-in and scoped access tokens. |
+| AWS | API Gateway HTTP API + Lambda | Runs the authenticated API per request and scales down when idle. |
+| AWS | DynamoDB on-demand | Stores user-owned tasks without a continuously running database. |
+| AWS | Private S3 bucket + event Lambda | Stores uploads privately and starts processing automatically on object creation. |
+| AWS | Systems Manager Parameter Store `SecureString` | Stores the GA4 Measurement Protocol secret outside source code, app config, and Terraform state. |
+| Google | GA4 | Receives browser and upload-processing custom events. |
 
-The Azure-hosted browser calls the AWS API over HTTPS, so the providers exchange real application traffic. Task data is scoped to the signed-in Entra tenant and user. Only the static website assets are publicly readable; uploaded notes stay in a private S3 bucket.
+The Azure-hosted browser calls the AWS API over HTTPS, so the providers exchange real application traffic. The API Gateway JWT authorizer validates the Entra issuer, audience, signature, expiry, and delegated scope before Lambda receives trusted identity claims. DynamoDB keys data by the verified tenant and user IDs.
 
-## Cost guardrails
+## Cost and safety
 
-- Create a **$5 monthly budget alert** in AWS and Azure before deploying application resources. Alerts notify; they do not stop charges.
-- Prefer serverless and on-demand services. The app stores small notes only, limits each upload to 2 MiB, and has no NAT gateway, VM, or Kubernetes cluster.
-- The expected usage is a short, low-volume class demo. Actual cost is not yet measured; add dated AWS and Azure Cost Management screenshots here after deployment. Keep the combined project below **$30 USD** and destroy the demo stack after recording.
-- Free tiers and student credits depend on account eligibility and can change. Do not treat them as a guarantee of zero cost.
+- A **USD 5 monthly AWS budget alert already exists** and is imported into the Terraform bootstrap to avoid a duplicate. Terraform creates the matching Azure budget. Notification-only AWS budgets and Azure Cost Management budgets/alerts have no direct fee; the app stack must not be applied until both alerts are visible in their portals. Alerts notify but do not cap spending. [AWS Budgets pricing](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/) · [Azure Cost Management pricing](https://azure.microsoft.com/en-us/pricing/details/cost-management/)
+- Resources are serverless or on-demand: no VM, NAT gateway, Kubernetes cluster, or always-on database. The S3 upload bucket is private, uploads are capped at 2 MiB, objects expire after 14 days, and Lambda logs retain for 3 days.
+- Expected demo scenario: one month, at most 20 students, 1,000 API calls, 20 uploads at the 2 MiB limit, and short static-site visits. The design target is **below USD 5 total** for this low-volume run; use both providers' current calculators and account billing/credit pages before applying. Static website hosting itself has no hosting fee, but Azure bills blob storage and operations; AWS API Gateway charges by use if the account's free offer/credits do not cover it. [Azure static website pricing](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-static-website) · [AWS API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/)
+- Keep the assignment below the **USD 30 project ceiling**. Eligibility for AWS free plans/credits and Azure student credits depends on this account; check the billing pages rather than assuming an offer applies. [AWS Free Tier details](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html)
+- A USD 5 budget alert is not a spending cap. Do not deploy if the account's pricing, current credits, or available AWS plan is unclear; destroy the app stack after recording.
+- **Actual cost screenshots:** to be added here after deployment, with provider, date range, and account scope visible. No screenshot is claimed yet.
 
-## Development and checks
+## Deploy
 
-The web config contains safe placeholders until Terraform outputs are available. Sign-in and API calls require a deployed Entra registration and API URL.
+### 1. Bootstrap budgets and remote state
+
+Use authenticated AWS and Azure CLI sessions. In `infra/bootstrap`, copy `terraform.tfvars.example` to the ignored `terraform.tfvars` and fill the subscription, tenant, and previously approved AWS account-contact email. Then review before applying:
+
+```sh
+cd infra/bootstrap
+terraform init
+terraform fmt -check -recursive
+terraform validate
+terraform import -var-file=terraform.tfvars aws_budgets_budget.monthly ACCOUNT_ID:studyflow-monthly-guardrail
+terraform plan -var-file=terraform.tfvars -out=bootstrap.tfplan
+terraform apply bootstrap.tfplan
+```
+
+Replace `ACCOUNT_ID` with the account number returned by `aws sts get-caller-identity`. The import tracks the existing AWS alert in Terraform; it must not be replaced. The plan creates the Azure budget before the Azure resource group, static site, Entra registrations, and OIDC identities, and then creates the private S3 state bucket. Verify both budgets in their portals. The bootstrap starts with local state because its S3 bucket does not exist yet. After the reviewed apply creates the bucket, copy `backend.tf.example` to ignored `backend.tf` and `backend.hcl.example` to ignored `backend.hcl`; set the bucket from `terraform output -raw state_bucket_name` and migrate local state:
+
+```sh
+cp backend.tf.example backend.tf
+cp backend.hcl.example backend.hcl
+terraform init -migrate-state -backend-config=backend.hcl
+terraform state list
+```
+
+The generated backend files are ignored by Git. The application stack uses this remote S3 state from its first initialization.
+
+Follow [the bootstrap README](infra/bootstrap/README.md) to set GitHub repository Variables and the `GA4_API_SECRET` repository Secret. Create a GA4 property and web stream in GA4; only the Measurement ID is public. If the Entra tenant blocks user consent, grant consent to the StudyFlow SPA's delegated API scope in Entra and record that manual action here.
+
+### 2. Pull request plan and main deployment
+
+The `Checks and Terraform plan` workflow runs frontend checks/build, Python unit tests, Terraform formatting/validation, and (after bootstrap variables exist) a read-only AWS Terraform plan on pull requests. The `Deploy StudyFlow` workflow uses GitHub OIDC on `main` to apply the AWS stack, write public browser configuration at build time, and upload the static files to Azure Blob Storage. Cloud access keys and the GA4 API secret are not committed.
+
+### 3. Destroy the demo stack after the recording
+
+After the video, run `terraform destroy` from `infra/terraform` with the deploy identity or an administrator session. Keep `infra/bootstrap` applied so the budget alerts and remote state survive. Check both providers' Cost Management pages and confirm the app resources are gone.
+
+## Checks
 
 ```sh
 cd app/web
 npm ci
 npm run check
 npm run build
-```
-
-Run the backend unit tests from the repository root:
-
-```sh
+cd ../..
 PYTHONPATH=app/api python3 -m unittest discover -s app/api/tests -v
 PYTHONPATH=app/processor python3 -m unittest discover -s app/processor/tests -v
+terraform fmt -check -recursive infra
 ```
 
-Latest local checks (2026-12-03): all 9 Python unit tests pass; `npm run check` and `npm run build` pass. These checks cover local code only; cloud sign-in, S3 events, and GA4 still need an end-to-end deployment test.
+CI also validates both Terraform stacks. End-to-end sign-in, database, S3 event, and GA4 checks require the deployed demo and will be recorded in the final review.
 
-## Deployment
+## Deliverables
 
-Deployment instructions will be completed after the Terraform remote-state bootstrap, AWS and Azure OIDC roles, and GitHub Actions workflows are implemented and tested. The intended path is: budget alerts → Terraform bootstrap → Terraform plan on pull request → OIDC deployment after merge to `main` → smoke test → demo recording → `terraform destroy`.
-
-## Deliverables still to add
-
-- Terraform for all AWS and Azure resources, including the remote state backend.
-- GitHub Actions checks/plan on pull requests and OIDC deployment on merge to `main`.
-- Exact low-volume cost estimate and screenshots of actual AWS and Azure cost.
-- Demo video link (10 minutes maximum).
-- Confirmed contribution list for all team members.
+- **Repository:** this repository includes app code, Terraform, and GitHub Actions. Secret scanning and history review remain part of final verification.
+- **Demo video (10 minutes maximum):** link to be added after recording. The final checklist will cover Entra sign-in, task persistence, private upload and event trigger, GA4 Realtime, PR plan/main deploy, vault secret, and cost review.
+- **Actual cost screenshots:** pending real deployment and teardown; screenshots must show the provider and date range.
+- **Manual actions and justification:** the pre-existing AWS USD 5 budget is imported into Terraform because the cost alert was already present before bootstrap; set GitHub repository Variables/Secrets and require a reviewer for the `terraform-plan` Environment so PR OIDC access stays gated; create the GA4 property/web stream because it is an account-owned analytics setup; optionally grant Entra delegated-scope admin consent only if tenant policy requires it; upload the final video and screenshots to the team's chosen sharing location.
+- **Contributions:** update after the team confirms each member and work item.
 
 ## Contributions
 
 | Member | Contribution |
 |---|---|
-| Hilal | Project direction, cloud architecture, and initial application implementation. |
-| Team members | Add names and verified contributions before final submission. |
-
-## Exam preparation
-
-The bilingual, concise oral-exam Q&A for each project part is maintained in [PLAN.md](PLAN.md) and will be expanded as each part is implemented.
+| Hilal | Project direction, StudyFlow requirements, cloud architecture, and review. |
+| Team members | Add verified names and contributions before submission. |

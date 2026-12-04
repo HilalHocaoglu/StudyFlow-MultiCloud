@@ -1,0 +1,6 @@
+aws_region               = "us-east-1"
+azure_tenant_id          = "REPLACE_WITH_ENTRA_TENANT_ID"
+web_origin               = "REPLACE_WITH_AZURE_STATIC_WEBSITE_ORIGIN"
+entra_api_client_id      = "REPLACE_WITH_ENTRA_API_CLIENT_ID"
+entra_api_identifier_uri = "REPLACE_WITH_ENTRA_API_IDENTIFIER_URI"
+ga4_measurement_id       = "G-REPLACE_ME"

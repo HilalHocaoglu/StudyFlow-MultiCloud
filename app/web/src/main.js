@@ -98,7 +98,7 @@ app.addEventListener("click", async (event) => {
       if (!task) return;
       await updateTask(task.id, { completed: !task.completed });
       await refreshTasks();
-      track("task_completed", { completed: !task.completed });
+      track(task.completed ? "task_reopened" : "task_completed");
     } else if (button.dataset.action === "delete") {
       const task = state.tasks.find((item) => item.id === button.dataset.task);
       if (task && window.confirm(`“${task.title}” görevini silmek istiyor musun?`)) {

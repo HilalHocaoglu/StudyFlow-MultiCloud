@@ -5,6 +5,9 @@
 terraform.tfvars
 *.auto.tfvars
 !.example.tfvars
+infra/**/terraform.tfvars
+infra/**/backend.hcl
+infra/**/backend.tf
 node_modules/
 dist/
 __pycache__/
