@@ -14,11 +14,11 @@ This is the only stack that sets up cost guardrails and CI identities. It create
 The AWS account already has the required `studyflow-monthly-guardrail` budget: USD 5 per month, with actual-cost alerts at 85% and 100%, a forecast alert at 100%, and a verified email recipient. This alert was set up before the Terraform bootstrap so cost monitoring existed before project resources. Import it into Terraform instead of creating a duplicate. The Azure subscription budget is created by Terraform as the first Azure resource. Both budgets are explicit dependencies for later resources in their respective clouds. The first run uses temporary local state only because the remote bucket does not exist yet.
 
 ```sh
-terraform init -backend=false
+terraform init
 terraform fmt -check -recursive
 terraform validate
-terraform import aws_budgets_budget.monthly ACCOUNT_ID:studyflow-monthly-guardrail
-terraform plan -out=bootstrap.tfplan
+terraform import -var-file=terraform.tfvars aws_budgets_budget.monthly ACCOUNT_ID:studyflow-monthly-guardrail
+terraform plan -var-file=terraform.tfvars -out=bootstrap.tfplan
 terraform apply bootstrap.tfplan
 ```
 
@@ -26,12 +26,16 @@ Replace `ACCOUNT_ID` with the account number returned by `aws sts get-caller-ide
 
 Terraform documents the `AccountID:BudgetName` import format for AWS budgets in the [AWS provider resource reference](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/budgets_budget#import).
 
-The S3 backend uses encryption, public-access blocking, versioning and S3 lock files. After the bucket is created, copy `backend.hcl.example` to the ignored `backend.hcl`, set the bucket from `terraform output -raw state_bucket_name`, then migrate the state:
+The first run uses Terraform's local backend because the remote bucket does not exist yet. After the reviewed bootstrap apply creates the bucket, enable the S3 backend and migrate the state created above. The S3 backend uses encryption, public-access blocking, versioning and S3 lock files. Copy both examples to their ignored local filenames, set the bucket in `backend.hcl` from `terraform output -raw state_bucket_name`, then migrate:
 
 ```sh
+cp backend.tf.example backend.tf
+cp backend.hcl.example backend.hcl
 terraform init -migrate-state -backend-config=backend.hcl
 terraform state list
 ```
+
+The generated `backend.tf` and `backend.hcl` are ignored by Git. Do not use `terraform init -backend=false` before importing the existing budget: skipping backend initialization prevents stateful commands such as `terraform import` from running.
 
 Keep both the budget alerts and state bucket after destroying the demo stack. The state bucket has `prevent_destroy` protection.
 

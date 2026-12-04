@@ -2,7 +2,7 @@
 
 StudyFlow is a small study planner. A student signs in with Microsoft Entra ID, saves and completes tasks, and attaches a private note file. An AWS S3 `ObjectCreated` event processes each upload, updates DynamoDB, and sends a custom event to Google Analytics 4 (GA4).
 
-> **Status:** application and infrastructure code are in progress. No application cloud stack has been deployed. Cost screenshots and the demo video will be added after a verified low-cost deployment.
+> **Status:** application code, Terraform stacks and CI workflows are prepared and tested. No cloud application stack has been deployed. Live end-to-end checks, cost screenshots and the demo video are pending the approved deployment and recording.
 
 ## Architecture
 
@@ -53,20 +53,24 @@ Use authenticated AWS and Azure CLI sessions. In `infra/bootstrap`, copy `terraf
 
 ```sh
 cd infra/bootstrap
-terraform init -backend=false
+terraform init
 terraform fmt -check -recursive
 terraform validate
-terraform import aws_budgets_budget.monthly ACCOUNT_ID:studyflow-monthly-guardrail
-terraform plan -out=bootstrap.tfplan
+terraform import -var-file=terraform.tfvars aws_budgets_budget.monthly ACCOUNT_ID:studyflow-monthly-guardrail
+terraform plan -var-file=terraform.tfvars -out=bootstrap.tfplan
 terraform apply bootstrap.tfplan
 ```
 
-Replace `ACCOUNT_ID` with the account number returned by `aws sts get-caller-identity`. The import tracks the existing AWS alert in Terraform; it must not be replaced. The plan creates the Azure budget before the Azure resource group, static site, Entra registrations, and OIDC identities, and then creates the private S3 state bucket. Verify both budgets in their portals. Copy `backend.hcl.example` to ignored `backend.hcl`, set the bucket name from `terraform output -raw state_bucket_name`, then migrate local state:
+Replace `ACCOUNT_ID` with the account number returned by `aws sts get-caller-identity`. The import tracks the existing AWS alert in Terraform; it must not be replaced. The plan creates the Azure budget before the Azure resource group, static site, Entra registrations, and OIDC identities, and then creates the private S3 state bucket. Verify both budgets in their portals. The bootstrap starts with local state because its S3 bucket does not exist yet. After the reviewed apply creates the bucket, copy `backend.tf.example` to ignored `backend.tf` and `backend.hcl.example` to ignored `backend.hcl`; set the bucket from `terraform output -raw state_bucket_name` and migrate local state:
 
 ```sh
+cp backend.tf.example backend.tf
+cp backend.hcl.example backend.hcl
 terraform init -migrate-state -backend-config=backend.hcl
 terraform state list
 ```
+
+The generated backend files are ignored by Git. The application stack uses this remote S3 state from its first initialization.
 
 Follow [the bootstrap README](infra/bootstrap/README.md) to set GitHub repository Variables and the `GA4_API_SECRET` repository Secret. Create a GA4 property and web stream in GA4; only the Measurement ID is public. If the Entra tenant blocks user consent, grant consent to the StudyFlow SPA's delegated API scope in Entra and record that manual action here.
 

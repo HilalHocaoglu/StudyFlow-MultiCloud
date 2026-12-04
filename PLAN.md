@@ -86,6 +86,9 @@ Her part kendi ölçütleri geçmeden sonraki partın uygulama kaynaklarına ba�
 2. **EN:** Why use GitHub OIDC instead of long-lived cloud keys?  
    **TR:** Kalıcı bulut anahtarları yerine GitHub OIDC neden kullanıyoruz?  
    **Cevap:** GitHub kısa ömürlü kimlik alır; repoda döndürülebilir bir AWS/Azure anahtarı tutmamız gerekmez.
+3. **EN:** Why does bootstrap start with local state before switching to S3?<br>
+   **TR:** Bootstrap neden S3'e geçmeden önce yerel state ile başlar?<br>
+   **Cevap:** S3 bucket henüz yokken uzak state başlatılamaz. Terraform önce bütçeleri ve bucket'ı kurar; sonra yerel state aynı kaynakları koruyarak S3'e taşınır.
 
 ### Part 2 — Entra kimliği ve görev API'si
 
