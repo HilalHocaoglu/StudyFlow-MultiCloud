@@ -68,15 +68,3 @@ Create a GitHub Environment named `terraform-plan` and require a team maintainer
 ## Cleanup
 
 After recording, destroy only `infra/terraform` to remove the demo API, table, upload bucket, Lambdas and parameter. Keep `infra/bootstrap` applied so budgets and remote state remain. If the assignment is finished permanently, export/retain the state first and remove the bootstrap stack deliberately; the remote bucket is protected against accidental deletion.
-
-## Exam answers
-
-1. **EN:** Why is bootstrap separate from the application stack?  
-   **TR:** Bootstrap neden uygulama yığınından ayrı?  
-   **Answer:** It creates budgets and remote state first, so later resources and CI use shared protected state and have cost alerts already active.
-2. **EN:** Why does GitHub have no Azure Contributor role?  
-   **TR:** GitHub neden Azure Contributor rolü almıyor?  
-   **Answer:** CI only uploads static files, so its identity receives storage data access on that one account; Terraform keeps Azure control-plane changes local to bootstrap.
-3. **EN:** Does the USD 5 budget cap spending?  
-   **TR:** 5 USD bütçe harcamayı sınırlar mı?  
-   **Answer:** No. It sends alerts. We also use low-volume serverless services and destroy the demo stack after recording.

@@ -111,7 +111,3 @@ CI also validates both Terraform stacks. End-to-end sign-in, database, S3 event,
 |---|---|
 | Hilal | Project direction, StudyFlow requirements, cloud architecture, and review. |
 | Team members | Add verified names and contributions before submission. |
-
-## Oral-exam preparation
-
-Each part has concise English questions, Turkish translations, and short answers in [PLAN.md](PLAN.md). Answers explain the design choice in a few sentences for the final discussion.

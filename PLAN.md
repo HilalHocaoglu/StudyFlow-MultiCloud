@@ -61,15 +61,6 @@ Her part kendi ölçütleri geçmeden sonraki partın uygulama kaynaklarına ba�
 
 **Şu anki durum (2026-12-04):** Azure Budgets ekranında bütçe listesi boş. AWS hesabı 5 USD aylık `studyflow-monthly-guardrail` bütçesini zaten içeriyor; portalda gerçek %85/%100 ve tahmin %100 uyarıları ile doğrulanmış alıcı görüldü. AWS Free Plan ekranı 120 USD kredi, 2027-03-25'e kadar 112 gün ve bu ay 0 USD maliyet gösteriyor. AWS bütçesi Terraform'a import edilecek; Azure 5 USD bütçesi Terraform bootstrap tarafından oluşturulacak. AWS bildiriminde daha önce onaylanan hesap iletişim e-postası, Azure'da abonelikteki Owner rolü kullanılacak. **Azure uyarısı oluşturulup portalda doğrulanana kadar uygulama kaynakları oluşturulmayacak. Bütçeler harcamayı kesmez; ücretsiz plan/kredi koşulları ve toplam maliyet her apply öncesi yeniden kontrol edilecek.**
 
-**Sözlü sınav kartları**
-
-1. **EN:** Why do we create budgets before deploying the app?  
-   **TR:** Uygulamayı dağıtmadan önce neden bütçe oluşturuyoruz?  
-   **Cevap:** Sürpriz maliyeti erken fark etmek için. Bütçe uyarısı harcamayı kesmez; kaynakları yine sınırlayıp gerektiğinde sileriz.
-2. **EN:** Does a budget alert stop cloud resources automatically?  
-   **TR:** Bütçe uyarısı bulut kaynaklarını otomatik durdurur mu?  
-   **Cevap:** Hayır. Harcama eşiği aşılınca bildirim verir; durdurmayı biz yaparız.
-
 ### Part 1 — Terraform, uzak state ve OIDC
 
 - `infra/bootstrap` önce iki bütçeyi, şifreli/private S3 state bucket'ını, Azure statik site/Entra kayıtlarını ve OIDC rollerini Terraform ile kurar; ilk bootstrap state'i bucket oluşunca S3'e taşınır.
@@ -77,18 +68,6 @@ Her part kendi ölçütleri geçmeden sonraki partın uygulama kaynaklarına ba�
 - Terraform planında yalnızca beklenen kaynakları göster; kodda erişim anahtarı, client secret veya GA4 API secret bulunmasın.
 
 **Geçiş testi:** `terraform fmt -check`, her iki stack için `terraform validate`, plan incelemesi ve gizli değer taraması başarılı. State uzak backend'den okunuyor; rol güven politikaları GitHub OIDC subject'ini ve ayrı plan/deploy izinlerini sınırlıyor.
-
-**Sözlü sınav kartları**
-
-1. **EN:** Why do we use Terraform remote state?  
-   **TR:** Terraform uzak state'i neden kullanıyoruz?  
-   **Cevap:** Ekip ve CI aynı kaynak durumunu paylaşsın, değişiklikler kilitlensin ve yerel bilgisayara bağlı kalmasın diye.
-2. **EN:** Why use GitHub OIDC instead of long-lived cloud keys?  
-   **TR:** Kalıcı bulut anahtarları yerine GitHub OIDC neden kullanıyoruz?  
-   **Cevap:** GitHub kısa ömürlü kimlik alır; repoda döndürülebilir bir AWS/Azure anahtarı tutmamız gerekmez.
-3. **EN:** Why does bootstrap start with local state before switching to S3?<br>
-   **TR:** Bootstrap neden S3'e geçmeden önce yerel state ile başlar?<br>
-   **Cevap:** S3 bucket henüz yokken uzak state başlatılamaz. Terraform önce bütçeleri ve bucket'ı kurar; sonra yerel state aynı kaynakları koruyarak S3'e taşınır.
 
 ### Part 2 — Entra kimliği ve görev API'si
 
@@ -98,15 +77,6 @@ Her part kendi ölçütleri geçmeden sonraki partın uygulama kaynaklarına ba�
 
 **Geçiş testi:** Token olmadan, yanlış audience ile veya yanlış issuer ile istekler `401` alır. Geçerli kullanıcı görev oluşturup okuyabilir; kayıt başka kullanıcının partition'ına yazılmaz.
 
-**Sözlü sınav kartları**
-
-1. **EN:** Where is the Entra token validated?  
-   **TR:** Entra token'ı nerede doğrulanıyor?  
-   **Cevap:** API Gateway JWT authorizer'da. Issuer, audience, süre ve imzayı kontrol eder; Lambda doğrulanmış claim'leri alır.
-2. **EN:** How do we keep one student's tasks separate from another's?  
-   **TR:** Bir öğrencinin görevlerini diğerinden nasıl ayırıyoruz?  
-   **Cevap:** DynamoDB partition key'ini doğrulanmış Entra tenant ve kullanıcı kimliğinden üretip her sorguda kullanıyoruz.
-
 ### Part 3 — özel dosya deposu ve olay işleme
 
 - Public access'i kapalı, şifreli S3 bucket oluştur.
@@ -114,15 +84,6 @@ Her part kendi ölçütleri geçmeden sonraki partın uygulama kaynaklarına ba�
 - S3 `ObjectCreated` olayı ayrı Lambda'yı çalıştırır; dosya metadata'sını DynamoDB'ye yazar ve GA4'e `note_processed` olayı gönderir.
 
 **Geçiş testi:** Dosya yüklemesinden sonra event Lambda çalışır, metadata göreve bağlanır ve S3'te anonim `GetObject` başarısız olur. Boyut sınırı üzerindeki yükleme reddedilir.
-
-**Sözlü sınav kartları**
-
-1. **EN:** Why trigger a Lambda from an S3 event?  
-   **TR:** Lambda'yı neden S3 olayıyla tetikliyoruz?  
-   **Cevap:** Dosya geldikten sonra işlemeyi istek yaşam döngüsünden ayırıp otomatik başlatmak için.
-2. **EN:** How is the uploaded file kept private?  
-   **TR:** Yüklenen dosya nasıl özel tutuluyor?  
-   **Cevap:** Bucket public access block ile kapalı; tarayıcı yalnızca API'nin kısa süre için imzaladığı yüklemeyi yapabiliyor.
 
 ### Part 4 — Azure arayüzü ve GA4
 
@@ -132,15 +93,6 @@ Her part kendi ölçütleri geçmeden sonraki partın uygulama kaynaklarına ba�
 
 **Geçiş testi:** Gerçek tarayıcıda Microsoft ile giriş, görev ekleme ve dosya yükleme çalışır; GA4 Realtime'da özel olaylar görünür. Uygulama loglarında secret bulunmaz.
 
-**Sözlü sınav kartları**
-
-1. **EN:** Why can a static Azure site call an AWS API?  
-   **TR:** Azure'daki statik site AWS API'sini neden çağırabiliyor?  
-   **Cevap:** Tarayıcı HTTPS ile istek gönderir; API CORS'u Azure origin'ine açar ve Entra access token'ını ayrıca doğrular.
-2. **EN:** Which GA4 event proves the upload flow?  
-   **TR:** Yükleme akışını hangi GA4 olayı kanıtlıyor?  
-   **Cevap:** Arayüz `note_uploaded`, S3 olayından sonra sunucu Lambda'sı `note_processed` gönderir.
-
 ### Part 5 — GitHub Actions CI/CD
 
 - Pull request'te uygulama kontrolleri, Terraform biçim/doğrulama ve Terraform planı çalıştır. AWS plan rolüne erişim, onaylı `terraform-plan` GitHub Environment'ı üzerinden verilir; fork PR'ları yalnızca güvenli kontrolleri çalıştırır.
@@ -149,15 +101,6 @@ Her part kendi ölçütleri geçmeden sonraki partın uygulama kaynaklarına ba�
 
 **Geçiş testi:** Bir PR run plan üretir; main'e merge başarılı dağıtım yapar. GitHub loglarında cloud access key görünmez; GA4 API secret yalnızca Parameter Store `SecureString` kaynağına yazılır.
 
-**Sözlü sınav kartları**
-
-1. **EN:** What runs on a pull request and what runs after merge?  
-   **TR:** Pull request'te ve merge sonrasında ne çalışıyor?  
-   **Cevap:** PR kontroller ve Terraform planı çalıştırır; main'e merge apply ve statik site dağıtımını başlatır.
-2. **EN:** Why separate the plan and deploy roles?  
-   **TR:** Plan ve deploy rollerini neden ayırıyoruz?  
-   **Cevap:** PR'ın yalnızca okuma/plan yetkisi olsun; kaynak oluşturma yetkisi korunan main dağıtımında kullanılsın.
-
 ### Part 6 — README, demo ve kapatma
 
 - README'ye çalışan mimari diyagramı, bulut seçimi, deploy adımları, kaynaklı maliyet tahmini, gerçek maliyet ekran görüntüsü, el ile yapılan işlemler ve her ekip üyesinin katkısını ekle.
@@ -165,15 +108,6 @@ Her part kendi ölçütleri geçmeden sonraki partın uygulama kaynaklarına ba�
 - Ekran kaydından sonra uygulama state'inde `terraform destroy` çalıştır; bütçe uyarıları ve remote state'i koru. Gerçek faturayı ve kalan kaynakları tekrar kontrol et.
 
 **Geçiş testi:** Video 10 dakikadan kısa, bağlantı açılıyor, README'deki her zorunlu ölçüt görülebilir ve kaynaklar silinmiş durumda.
-
-**Sözlü sınav kartları**
-
-1. **EN:** Why do we destroy the environment after recording?  
-   **TR:** Kayıttan sonra ortamı neden siliyoruz?  
-   **Cevap:** Kullanılmayan kaynakların ücret biriktirmesini önlemek için; bütçe ve state gibi koruyucu kaynakları ayrı tutarız.
-2. **EN:** What proves the cost estimate is real?  
-   **TR:** Maliyet tahmininin gerçeğe dayandığını ne kanıtlar?  
-   **Cevap:** Dağıtım döneminden sonra Azure ve AWS Cost Management ekranlarından alınmış, tarih ve kapsamı görünen gerçek maliyet görüntüleri.
 
 ## Maliyet varsayımı ve riskler
 
