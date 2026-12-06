@@ -331,7 +331,7 @@ data "aws_iam_policy_document" "github_plan" {
   statement {
     sid       = "ReadStudyFlowParametersWithoutDecrypting"
     effect    = "Allow"
-    actions   = ["ssm:GetParameter"]
+    actions   = ["ssm:GetParameter", "ssm:ListTagsForResource"]
     resources = ["arn:${data.aws_partition.current.partition}:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/studyflow/*"]
   }
 
