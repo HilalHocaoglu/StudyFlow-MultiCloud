@@ -2,7 +2,7 @@
 
 StudyFlow is a small study planner. A student signs in with Microsoft Entra ID, saves and completes tasks, and attaches a private note file. An AWS S3 `ObjectCreated` event processes each upload, updates DynamoDB, and sends a custom event to Google Analytics 4 (GA4).
 
-> **Status:** application code, Terraform stacks and CI workflows are prepared and tested. No cloud application stack has been deployed. Live end-to-end checks, cost screenshots and the demo video are pending the approved deployment and recording.
+> **Status:** the Terraform bootstrap is deployed (budgets, remote state, OIDC identities, Azure static hosting, and Entra registrations). Both USD 5 budget alerts and their email recipients are in place; Azure's 85% actual and 100% forecast notifications were verified through the Azure budget API. The StudyFlow application stack is not deployed yet. End-to-end checks and post-deployment cost screenshots are still pending.
 
 ## Architecture
 
@@ -38,7 +38,7 @@ The Azure-hosted browser calls the AWS API over HTTPS, so the providers exchange
 
 ## Cost and safety
 
-- A **USD 5 monthly AWS budget alert already exists** and is imported into the Terraform bootstrap to avoid a duplicate. Terraform creates the matching Azure budget. Notification-only AWS budgets and Azure Cost Management budgets/alerts have no direct fee; the app stack must not be applied until both alerts are visible in their portals. Alerts notify but do not cap spending. [AWS Budgets pricing](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/) · [Azure Cost Management pricing](https://azure.microsoft.com/en-us/pricing/details/cost-management/)
+- A **USD 5 monthly budget alert exists in each cloud** and is managed through Terraform. AWS's alert is imported to avoid a duplicate; Azure sends email notifications to the approved account address at 85% actual and 100% forecast. Notification-only AWS Budgets and Azure Cost Management budgets/alerts have no direct fee. Alerts notify but do not cap spending. [AWS Budgets pricing](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/) · [Azure Cost Management pricing](https://azure.microsoft.com/en-us/pricing/details/cost-management/)
 - Resources are serverless or on-demand: no VM, NAT gateway, Kubernetes cluster, or always-on database. The S3 upload bucket is private, uploads are capped at 2 MiB, objects expire after 14 days, and Lambda logs retain for 3 days.
 - Expected demo scenario: one month, at most 20 students, 1,000 API calls, 20 uploads at the 2 MiB limit, and short static-site visits. The design target is **below USD 5 total** for this low-volume run; use both providers' current calculators and account billing/credit pages before applying. Static website hosting itself has no hosting fee, but Azure bills blob storage and operations; AWS API Gateway charges by use if the account's free offer/credits do not cover it. [Azure static website pricing](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-static-website) · [AWS API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/)
 - Keep the assignment below the **USD 30 project ceiling**. Eligibility for AWS free plans/credits and Azure student credits depends on this account; check the billing pages rather than assuming an offer applies. [AWS Free Tier details](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html)

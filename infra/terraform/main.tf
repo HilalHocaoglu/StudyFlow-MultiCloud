@@ -1,5 +1,6 @@
 locals {
-  web_origin = trimsuffix(var.web_origin, "/")
+  web_origin                    = trimsuffix(var.web_origin, "/")
+  lambda_execution_boundary_arn = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/studyflow-lambda-execution-boundary"
 }
 
 resource "random_id" "uploads_suffix" {
@@ -118,8 +119,9 @@ data "aws_iam_policy_document" "lambda_assume_role" {
 }
 
 resource "aws_iam_role" "api" {
-  name               = "${var.project_name}-api-execution"
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+  name                 = "${var.project_name}-api-execution"
+  assume_role_policy   = data.aws_iam_policy_document.lambda_assume_role.json
+  permissions_boundary = local.lambda_execution_boundary_arn
 }
 
 data "aws_iam_policy_document" "api_access" {
@@ -184,8 +186,9 @@ resource "aws_lambda_function" "api" {
 }
 
 resource "aws_iam_role" "processor" {
-  name               = "${var.project_name}-processor-execution"
-  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+  name                 = "${var.project_name}-processor-execution"
+  assume_role_policy   = data.aws_iam_policy_document.lambda_assume_role.json
+  permissions_boundary = local.lambda_execution_boundary_arn
 }
 
 data "aws_iam_policy_document" "processor_access" {
@@ -305,6 +308,10 @@ resource "aws_s3_bucket_notification" "uploads" {
 resource "aws_apigatewayv2_api" "http" {
   name          = "${var.project_name}-http-api"
   protocol_type = "HTTP"
+  tags = {
+    Project   = "StudyFlow"
+    ManagedBy = "Terraform"
+  }
 
   cors_configuration {
     allow_headers = ["authorization", "content-type"]

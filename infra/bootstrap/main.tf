@@ -50,6 +50,15 @@ resource "aws_budgets_budget" "monthly" {
     notification_type          = "FORECASTED"
     subscriber_email_addresses = [var.aws_budget_email]
   }
+
+  lifecycle {
+    ignore_changes = [
+      billing_view_arn,
+      filter_expression,
+      metrics,
+      tags_all,
+    ]
+  }
 }
 
 resource "azurerm_consumption_budget_subscription" "monthly" {
@@ -64,10 +73,11 @@ resource "azurerm_consumption_budget_subscription" "monthly" {
   }
 
   notification {
-    enabled       = true
-    operator      = "GreaterThan"
-    threshold     = 85
-    contact_roles = ["Owner"]
+    enabled        = true
+    operator       = "GreaterThan"
+    threshold      = 85
+    contact_emails = [var.azure_budget_email]
+    contact_roles  = ["Owner"]
   }
 
   notification {
@@ -75,6 +85,7 @@ resource "azurerm_consumption_budget_subscription" "monthly" {
     operator       = "GreaterThan"
     threshold      = 100
     threshold_type = "Forecasted"
+    contact_emails = [var.azure_budget_email]
     contact_roles  = ["Owner"]
   }
 }
@@ -128,7 +139,7 @@ resource "azurerm_resource_group" "studyflow" {
 resource "azurerm_storage_account" "web" {
   name                     = "stflow${random_id.web_suffix.hex}"
   resource_group_name      = azurerm_resource_group.studyflow.name
-  location                 = azurerm_resource_group.studyflow.location
+  location                 = var.azure_storage_location
   account_tier             = "Standard"
   account_replication_type = "LRS"
   account_kind             = "StorageV2"
@@ -153,7 +164,7 @@ resource "azurerm_storage_account_static_website" "web" {
 resource "azuread_application" "api" {
   display_name     = "StudyFlow Tasks API"
   sign_in_audience = "AzureADMyOrg"
-  identifier_uris  = ["api://${random_uuid.api_identifier.result}"]
+  identifier_uris  = ["api://${var.azure_tenant_id}/${random_uuid.api_identifier.result}"]
   owners           = [data.azuread_client_config.current.object_id]
   depends_on       = [azurerm_consumption_budget_subscription.monthly]
 
@@ -178,7 +189,7 @@ resource "azuread_application" "spa" {
   owners           = [data.azuread_client_config.current.object_id]
 
   single_page_application {
-    redirect_uris = [local.web_origin]
+    redirect_uris = ["${local.web_origin}/"]
   }
 
   required_resource_access {
@@ -345,17 +356,25 @@ resource "aws_iam_role_policy_attachment" "github_plan" {
 
 data "aws_iam_policy_document" "github_deploy" {
   statement {
-    sid       = "ManageStudyFlowHttpApi"
-    effect    = "Allow"
-    actions   = ["apigateway:*"]
-    resources = ["*"]
+    sid    = "ManageStudyFlowHttpApi"
+    effect = "Allow"
+    actions = [
+      "apigateway:DELETE", "apigateway:GET", "apigateway:PATCH", "apigateway:POST", "apigateway:PUT"
+    ]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:apigateway:${var.aws_region}::/apis",
+      "arn:${data.aws_partition.current.partition}:apigateway:${var.aws_region}::/apis/*"
+    ]
   }
 
   statement {
     sid    = "ManageStudyFlowLambda"
     effect = "Allow"
     actions = [
-      "lambda:*", "logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:DescribeLogGroups",
+      "lambda:AddPermission", "lambda:CreateFunction", "lambda:DeleteFunction", "lambda:GetFunction",
+      "lambda:GetFunctionConfiguration", "lambda:GetPolicy", "lambda:ListTags", "lambda:RemovePermission",
+      "lambda:TagResource", "lambda:UntagResource", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration",
+      "logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:DescribeLogGroups",
       "logs:ListTagsForResource", "logs:PutRetentionPolicy"
     ]
     resources = [
@@ -396,11 +415,26 @@ data "aws_iam_policy_document" "github_deploy" {
   }
 
   statement {
+    sid    = "CreateBoundedStudyFlowExecutionRoles"
+    effect = "Allow"
+    actions = [
+      "iam:CreateRole"
+    ]
+    resources = ["arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/studyflow-*"]
+
+    condition {
+      test     = "ArnEquals"
+      variable = "iam:PermissionsBoundary"
+      values   = [aws_iam_policy.lambda_execution_boundary.arn]
+    }
+  }
+
+  statement {
     sid    = "ManageStudyFlowExecutionRoles"
     effect = "Allow"
     actions = [
-      "iam:AttachRolePolicy", "iam:CreateRole", "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:DetachRolePolicy",
-      "iam:GetRole", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies", "iam:PutRolePolicy",
+      "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:GetRole", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies",
+      "iam:ListRolePolicies", "iam:PutRolePolicy",
       "iam:TagRole", "iam:UntagRole", "iam:UpdateAssumeRolePolicy"
     ]
     resources = ["arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/studyflow-*"]
@@ -455,6 +489,42 @@ data "aws_iam_policy_document" "github_deploy" {
       values   = ["studyflow/app/*"]
     }
   }
+}
+
+data "aws_iam_policy_document" "lambda_execution_boundary" {
+  statement {
+    sid    = "StudyFlowRuntimeMaximumPermissions"
+    effect = "Allow"
+    actions = [
+      "dynamodb:DeleteItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem",
+      "logs:CreateLogStream", "logs:PutLogEvents", "s3:GetObject", "s3:PutObject", "ssm:GetParameter"
+    ]
+    resources = [
+      "arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/studyflow-*",
+      "arn:${data.aws_partition.current.partition}:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/studyflow-*:*",
+      "arn:${data.aws_partition.current.partition}:s3:::studyflow-uploads-*/*",
+      "arn:${data.aws_partition.current.partition}:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/studyflow/*"
+    ]
+  }
+
+  statement {
+    sid       = "DecryptStudyFlowParameterOnlyThroughSsm"
+    effect    = "Allow"
+    actions   = ["kms:Decrypt"]
+    resources = ["arn:${data.aws_partition.current.partition}:kms:${var.aws_region}:${data.aws_caller_identity.current.account_id}:key/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["ssm.${var.aws_region}.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_policy" "lambda_execution_boundary" {
+  name        = "studyflow-lambda-execution-boundary"
+  description = "Maximum permissions for StudyFlow Lambda execution roles."
+  policy      = data.aws_iam_policy_document.lambda_execution_boundary.json
 }
 
 resource "aws_iam_policy" "github_deploy" {

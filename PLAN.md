@@ -59,7 +59,7 @@ Her part kendi ölçütleri geçmeden sonraki partın uygulama kaynaklarına ba�
 
 **Geçiş testi:** İki sağlayıcının bütçe listesinde doğru kapsam ve 5 USD eşik görülür. Azure portalında yalnızca faturalama hesabı görünürse bu part geçmez; abonelik kapsamı/rolü çözülür.
 
-**Şu anki durum (2026-12-04):** Azure Budgets ekranında bütçe listesi boş. AWS hesabı 5 USD aylık `studyflow-monthly-guardrail` bütçesini zaten içeriyor; portalda gerçek %85/%100 ve tahmin %100 uyarıları ile doğrulanmış alıcı görüldü. AWS Free Plan ekranı 120 USD kredi, 2027-03-25'e kadar 112 gün ve bu ay 0 USD maliyet gösteriyor. AWS bütçesi Terraform'a import edilecek; Azure 5 USD bütçesi Terraform bootstrap tarafından oluşturulacak. AWS bildiriminde daha önce onaylanan hesap iletişim e-postası, Azure'da abonelikteki Owner rolü kullanılacak. **Azure uyarısı oluşturulup portalda doğrulanana kadar uygulama kaynakları oluşturulmayacak. Bütçeler harcamayı kesmez; ücretsiz plan/kredi koşulları ve toplam maliyet her apply öncesi yeniden kontrol edilecek.**
+**Şu anki durum (2026-12-06, geçti):** Azure aboneliğinde aylık 5 USD `studyflow-monthly-5usd` bütçesi var; portalda 0 USD güncel harcama ve Terraform/Azure API doğrulamasında 85% gerçek maliyet ile 100% tahmin bildirimlerinde onaylı e-posta alıcısı görüldü. AWS hesabında aylık 5 USD bütçe ve onaylanmış hesap iletişim e-postası var; Cost Management portalında MTD maliyet 0 USD göründü. AWS Free Plan maliyetleri kredilerle karşılıyor, ancak kalan kredi tutarı henüz doğrulanmadı; kredi miktarı varsayılmayacak. **Bütçeler harcamayı kesmez; ücretsiz plan/kredi koşulları ve gerçek maliyet her deploy öncesi yeniden kontrol edilecek.**
 
 ### Part 1 — Terraform, uzak state ve OIDC
 

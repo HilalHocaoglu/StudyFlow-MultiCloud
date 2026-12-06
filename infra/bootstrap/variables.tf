@@ -25,10 +25,27 @@ variable "azure_tenant_id" {
   description = "Microsoft Entra tenant ID used for app registrations and GitHub OIDC."
 }
 
+variable "azure_budget_email" {
+  type        = string
+  description = "Approved email recipient for the USD 5 Azure budget notifications."
+  sensitive   = true
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.azure_budget_email))
+    error_message = "Set a valid, approved email address for Azure budget notifications."
+  }
+}
+
 variable "azure_location" {
   type        = string
-  description = "Azure region for the small project resource group."
+  description = "Azure region metadata for the project resource group."
   default     = "eastus"
+}
+
+variable "azure_storage_location" {
+  type        = string
+  description = "Allowed Azure region for the static website storage account."
+  default     = "swedencentral"
 }
 
 variable "azure_budget_start_date" {

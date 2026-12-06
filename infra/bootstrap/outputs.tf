@@ -18,6 +18,11 @@ output "aws_deploy_role_arn" {
   value       = aws_iam_role.github_deploy.arn
 }
 
+output "aws_lambda_execution_boundary_arn" {
+  description = "Permissions boundary required by StudyFlow Lambda execution roles."
+  value       = aws_iam_policy.lambda_execution_boundary.arn
+}
+
 output "azure_subscription_id" {
   description = "Azure subscription ID configured for the project."
   value       = data.azurerm_subscription.current.subscription_id

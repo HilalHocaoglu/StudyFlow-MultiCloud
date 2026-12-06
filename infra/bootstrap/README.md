@@ -5,13 +5,13 @@ This is the only stack that sets up cost guardrails and CI identities. It create
 ## Before applying
 
 1. Sign in to the AWS and Azure CLIs with an administrator identity. Verify the accounts with `aws sts get-caller-identity` and `az account show`.
-2. Check the AWS account has the approved account-contact email available for budget notifications. Copy `terraform.tfvars.example` to `terraform.tfvars`, fill the Azure subscription and tenant IDs, and use that approved AWS contact email. This local file is ignored by Git.
+2. Check the AWS account has the approved account-contact email available for budget notifications. Copy `terraform.tfvars.example` to `terraform.tfvars`, fill the Azure subscription and tenant IDs, and set the approved AWS and Azure budget notification emails. This local file is ignored by Git; the email values do not belong in the repository.
 3. The Azure identity must be allowed to create a subscription budget, resource group, Storage account, Entra app registrations, service principals, and a role assignment scoped to the Storage account. GitHub receives only `Storage Blob Data Contributor` on the static site account; it cannot manage the Azure subscription or Entra apps.
 4. Check the AWS account's current free-tier/credit eligibility. A budget sends warnings and never stops charges. Do not continue if the account's pricing or credits are unclear.
 
 ## Initialize, review and apply
 
-The AWS account already has the required `studyflow-monthly-guardrail` budget: USD 5 per month, with actual-cost alerts at 85% and 100%, a forecast alert at 100%, and a verified email recipient. This alert was set up before the Terraform bootstrap so cost monitoring existed before project resources. Import it into Terraform instead of creating a duplicate. The Azure subscription budget is created by Terraform as the first Azure resource. Both budgets are explicit dependencies for later resources in their respective clouds. The first run uses temporary local state only because the remote bucket does not exist yet.
+The AWS account already has the required `studyflow-monthly-guardrail` budget: USD 5 per month, with actual-cost alerts at 85% and 100%, a forecast alert at 100%, and a verified email recipient. This alert was set up before the Terraform bootstrap so cost monitoring existed before project resources. Import it into Terraform instead of creating a duplicate. The Azure subscription budget is created by Terraform with the approved email recipient and 85% actual-cost and 100% forecast notifications. Both budgets are explicit dependencies for later resources in their respective clouds. The first run uses temporary local state only because the remote bucket does not exist yet.
 
 ```sh
 terraform init

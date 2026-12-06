@@ -13,7 +13,8 @@ provider "aws" {
 provider "azurerm" {
   features {}
 
-  subscription_id = var.azure_subscription_id
+  subscription_id     = var.azure_subscription_id
+  storage_use_azuread = true
 }
 
 provider "azuread" {
