@@ -315,6 +315,13 @@ data "aws_iam_policy_document" "github_plan" {
   }
 
   statement {
+    sid       = "ReadStudyFlowLambdaMetadata"
+    effect    = "Allow"
+    actions   = ["lambda:GetFunctionCodeSigningConfig", "lambda:ListVersionsByFunction"]
+    resources = ["arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:studyflow-*"]
+  }
+
+  statement {
     sid    = "ReadStudyFlowUploadBucketSettings"
     effect = "Allow"
     actions = [
@@ -386,7 +393,8 @@ data "aws_iam_policy_document" "github_deploy" {
     effect = "Allow"
     actions = [
       "lambda:AddPermission", "lambda:CreateFunction", "lambda:DeleteFunction", "lambda:GetFunction",
-      "lambda:GetFunctionConfiguration", "lambda:GetPolicy", "lambda:ListTags", "lambda:RemovePermission",
+      "lambda:DeleteFunctionConcurrency", "lambda:GetFunctionConfiguration", "lambda:GetPolicy", "lambda:ListTags",
+      "lambda:PutFunctionConcurrency", "lambda:RemovePermission",
       "lambda:TagResource", "lambda:UntagResource", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration",
       "logs:CreateLogGroup", "logs:DeleteLogGroup",
       "logs:ListTagsForResource", "logs:PutRetentionPolicy", "logs:TagResource", "logs:UntagResource"
