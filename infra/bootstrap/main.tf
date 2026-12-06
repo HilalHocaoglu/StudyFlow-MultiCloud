@@ -315,6 +315,13 @@ data "aws_iam_policy_document" "github_plan" {
   }
 
   statement {
+    sid       = "ListStudyFlowLambdaVersions"
+    effect    = "Allow"
+    actions   = ["lambda:ListVersionsByFunction"]
+    resources = ["arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:studyflow-*"]
+  }
+
+  statement {
     sid    = "ReadStudyFlowUploadBucketSettings"
     effect = "Allow"
     actions = [
