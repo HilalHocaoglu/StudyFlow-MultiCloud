@@ -2,7 +2,7 @@
 
 StudyFlow is a small study planner. A student signs in with Microsoft Entra ID, saves and completes tasks, and attaches a private note file. An AWS S3 `ObjectCreated` event processes each upload, updates DynamoDB, and sends a custom event to Google Analytics 4 (GA4).
 
-> **Status:** the Terraform bootstrap is deployed (budgets, remote state, OIDC identities, Azure static hosting, and Entra registrations). Both USD 5 budget alerts and their email recipients are in place; Azure's 85% actual and 100% forecast notifications were verified through the Azure budget API. The StudyFlow application stack is not deployed yet. End-to-end checks and post-deployment cost screenshots are still pending.
+> **Status (2026-12-06):** the Terraform bootstrap and StudyFlow application stack are deployed. [Deploy workflow #8](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47677809537) completed AWS apply, Azure OIDC sign-in, and static-site upload; the live site returned HTTP 200. End-to-end checks for Entra sign-in, database persistence, private upload/event processing, and GA4 Realtime remain pending, along with actual cost screenshots, the demo video, and confirmed team contributions.
 
 ## Architecture
 
@@ -45,7 +45,7 @@ GitHub Actions uses OIDC instead of stored cloud access keys. Because GitHub mov
 - Expected demo scenario: one month, at most 20 students, 1,000 API calls, 20 uploads at the 2 MiB limit, and short static-site visits. The design target is **below USD 5 total** for this low-volume run; use both providers' current calculators and account billing/credit pages before applying. Static website hosting itself has no hosting fee, but Azure bills blob storage and operations; AWS API Gateway charges by use if the account's free offer/credits do not cover it. [Azure static website pricing](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-static-website) · [AWS API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/)
 - Keep the assignment below the **USD 30 project ceiling**. Eligibility for AWS free plans/credits and Azure student credits depends on this account; check the billing pages rather than assuming an offer applies. [AWS Free Tier details](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html)
 - A USD 5 budget alert is not a spending cap. Do not deploy if the account's pricing, current credits, or available AWS plan is unclear; destroy the app stack after recording.
-- **Actual cost screenshots:** to be added here after deployment, with provider, date range, and account scope visible. No screenshot is claimed yet.
+- **Actual cost screenshots:** pending review of both billing dashboards. Add screenshots after the billing data refreshes, showing provider, date range, and account scope; no actual amount is claimed yet.
 
 ## Deploy
 
@@ -103,8 +103,8 @@ CI also validates both Terraform stacks. End-to-end sign-in, database, S3 event,
 
 - **Repository:** this repository includes app code, Terraform, and GitHub Actions. Secret scanning and history review remain part of final verification.
 - **Demo video (10 minutes maximum):** link to be added after recording. The final checklist will cover Entra sign-in, task persistence, private upload and event trigger, GA4 Realtime, PR plan/main deploy, vault secret, and cost review.
-- **Actual cost screenshots:** pending real deployment and teardown; screenshots must show the provider and date range.
-- **Manual actions and justification:** the pre-existing AWS USD 5 budget is imported into Terraform because the cost alert was already present before bootstrap; set GitHub repository Variables/Secrets and create the `terraform-plan` Environment used by the AWS read-only OIDC plan role; optionally add a separate reviewer if the team has an independent approver; create the GA4 property/web stream because it is an account-owned analytics setup; optionally grant Entra delegated-scope admin consent only if tenant policy requires it; upload the final video and screenshots to the team's chosen sharing location.
+- **Actual cost screenshots:** pending billing review. Capture both providers after the billing data refreshes and show the provider, date range, and account scope.
+- **Manual actions and justification:** the pre-existing AWS USD 5 budget was imported into Terraform to avoid duplicating the alert. GitHub repository Variables/Secrets and the `terraform-plan` Environment were configured for OIDC; the GA4 property/web stream was created in the account. Record any Entra admin consent required by tenant policy. Upload the final video and cost screenshots to the team's chosen sharing location.
 - **Contributions:** update after the team confirms each member and work item.
 
 ## Contributions
