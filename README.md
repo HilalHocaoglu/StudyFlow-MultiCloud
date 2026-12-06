@@ -2,7 +2,7 @@
 
 StudyFlow is a small study planner. A student signs in with Microsoft Entra ID, saves and completes tasks, and attaches a private note file. An AWS S3 `ObjectCreated` event processes each upload, updates DynamoDB, and sends a custom event to Google Analytics 4 (GA4).
 
-> **Status (2026-12-06):** the Terraform bootstrap and StudyFlow application stack are deployed. [Deploy workflow #8](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47677809537) completed AWS apply, Azure OIDC sign-in, and static-site upload; the live site returned HTTP 200. Browser end-to-end checks confirmed Entra sign-in, task creation, persistence after reload, and completion/reopen. Upload through the native file picker and GA4 Realtime still need visual confirmation; actual cost screenshots and the demo video remain pending.
+> **Status (2026-12-06):** the Terraform bootstrap and StudyFlow application stack are deployed. [Latest successful deploy workflow #9](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47679918401) completed AWS apply, Azure OIDC sign-in, and static-site upload; the live site returned HTTP 200. Browser end-to-end checks confirmed Entra sign-in, task creation, persistence after reload, and completion/reopen. Upload through the native file picker and GA4 Realtime still need visual confirmation; actual cost screenshots and the demo video remain pending.
 
 ## Architecture
 
@@ -109,6 +109,6 @@ CI also validates both Terraform stacks. End-to-end sign-in, database, S3 event,
 
 ## Contributions
 
-| Member | Contribution |
+| Contributor | Contribution |
 |---|---|
 | Hilal (sole student contributor) | Project concept and requirements, cloud architecture, implementation, testing, documentation, and deployment, with Codex assistance. |
