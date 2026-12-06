@@ -1,14 +1,14 @@
 locals {
-  state_bucket_name    = "studyflow-tfstate-${data.aws_caller_identity.current.account_id}-${random_id.state_suffix.hex}"
-  github_oidc_issuer   = "https://token.actions.githubusercontent.com"
-  github_oidc_audience = "sts.amazonaws.com"
+  state_bucket_name       = "studyflow-tfstate-${data.aws_caller_identity.current.account_id}-${random_id.state_suffix.hex}"
+  github_oidc_issuer      = "https://token.actions.githubusercontent.com"
+  github_oidc_audience    = "sts.amazonaws.com"
   github_repository_parts = split("/", var.github_repository)
   github_oidc_repo        = "repo:${local.github_repository_parts[0]}@${var.github_owner_id}/${local.github_repository_parts[1]}@${var.github_repository_id}"
   github_pr_subject       = "${local.github_oidc_repo}:environment:terraform-plan"
   github_main_subject     = "${local.github_oidc_repo}:ref:refs/heads/main"
-  web_origin           = trimsuffix(azurerm_storage_account.web.primary_web_endpoint, "/")
-  api_identifier_uri   = one(azuread_application.api.identifier_uris)
-  api_scope            = "${local.api_identifier_uri}/access_as_user"
+  web_origin              = trimsuffix(azurerm_storage_account.web.primary_web_endpoint, "/")
+  api_identifier_uri      = one(azuread_application.api.identifier_uris)
+  api_scope               = "${local.api_identifier_uri}/access_as_user"
 }
 
 resource "random_id" "state_suffix" {
