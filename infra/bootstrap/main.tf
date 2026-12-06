@@ -315,8 +315,8 @@ data "aws_iam_policy_document" "github_plan" {
   }
 
   statement {
-    sid       = "ReadStudyFlowUploadBucketSettings"
-    effect    = "Allow"
+    sid    = "ReadStudyFlowUploadBucketSettings"
+    effect = "Allow"
     actions = [
       "s3:GetAccelerateConfiguration", "s3:GetAnalyticsConfiguration", "s3:GetBucketAcl", "s3:GetBucketCORS",
       "s3:GetBucketLocation", "s3:GetBucketLogging", "s3:GetBucketNotification", "s3:GetBucketObjectLockConfiguration",
