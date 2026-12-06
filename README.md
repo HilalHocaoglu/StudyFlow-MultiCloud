@@ -2,7 +2,7 @@
 
 StudyFlow is a small study planner. A student signs in with Microsoft Entra ID, saves and completes tasks, and attaches a private note file. An AWS S3 `ObjectCreated` event processes each upload, updates DynamoDB, and sends a custom event to Google Analytics 4 (GA4).
 
-> **Status (2026-12-06):** the Terraform bootstrap and StudyFlow application stack are deployed. [Latest successful deploy workflow #9](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47679918401) completed AWS apply, Azure OIDC sign-in, and static-site upload; the live site returned HTTP 200. Browser end-to-end checks confirmed Entra sign-in, task creation, persistence after reload, and completion/reopen. Upload through the native file picker and GA4 Realtime still need visual confirmation; actual cost screenshots and the demo video remain pending.
+> **Status (2026-12-06):** the Terraform bootstrap and StudyFlow application stack are deployed. [Latest successful deploy workflow #10](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47682948029) completed AWS apply, Azure OIDC sign-in, and static-site upload; the live site returned HTTP 200. Browser checks confirmed Entra sign-in, task creation, persistence after reload, and completion/reopen. A synthetic signed upload returned S3 HTTP 204; the S3 ObjectCreated processor wrote note metadata and updated DynamoDB, and all test data was removed. Visual confirmation of the browser file-picker flow and GA4 Realtime, plus Azure actual-cost evidence, remains pending; the demo video is intentionally last.
 
 ## Architecture
 
@@ -45,7 +45,7 @@ GitHub Actions uses OIDC instead of stored cloud access keys. Because GitHub mov
 - Expected demo scenario: one month, at most 20 students, 1,000 API calls, 20 uploads at the 2 MiB limit, and short static-site visits. The design target is **below USD 5 total** for this low-volume run; use both providers' current calculators and account billing/credit pages before applying. Static website hosting itself has no hosting fee, but Azure bills blob storage and operations; AWS API Gateway charges by use if the account's free offer/credits do not cover it. [Azure static website pricing](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-static-website) · [AWS API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/)
 - Keep the assignment below the **USD 30 project ceiling**. Eligibility for AWS free plans/credits and Azure student credits depends on this account; check the billing pages rather than assuming an offer applies. [AWS Free Tier details](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html)
 - A USD 5 budget alert is not a spending cap. Do not deploy if the account's pricing, current credits, or available AWS plan is unclear; destroy the app stack after recording.
-- **Actual cost screenshots:** pending review of both billing dashboards. Add screenshots after the billing data refreshes, showing provider, date range, and account scope; no actual amount is claimed yet.
+- **Actual cost checked (2026-12-06):** AWS Cost Explorer reported USD 0.00 for Dec 1-6, 2026. Azure Cost Management Query returned HTTP 429, so Azure actual cost and a combined total remain unverified. Add dated screenshots for both provider scopes before the demo.
 
 ## Deploy
 
@@ -103,7 +103,7 @@ CI also validates both Terraform stacks. End-to-end sign-in, database, S3 event,
 
 - **Repository:** this repository includes app code, Terraform, and GitHub Actions. Secret scanning and history review remain part of final verification.
 - **Demo video (10 minutes maximum):** link to be added after recording. The final checklist will cover Entra sign-in, task persistence, private upload and event trigger, GA4 Realtime, PR plan/main deploy, vault secret, and cost review.
-- **Actual cost screenshots:** pending billing review. Capture both providers after the billing data refreshes and show the provider, date range, and account scope.
+- **Actual cost screenshots:** AWS API check shows USD 0.00 through Dec 6; Azure actual cost still needs portal verification after Cost Management rate limiting. Capture both provider scopes with the date range.
 - **Manual actions and justification:** the pre-existing AWS USD 5 budget was imported into Terraform to avoid duplicating the alert. GitHub repository Variables/Secrets and the `terraform-plan` Environment were configured for OIDC; the GA4 property/web stream was created in the account. Record any Entra admin consent required by tenant policy. Upload the final video and cost screenshots to a sharing location you control.
 - **Contributions:** Hilal is the sole student contributor; no team members are involved.
 
