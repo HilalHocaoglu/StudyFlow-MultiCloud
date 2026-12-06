@@ -307,11 +307,11 @@ data "aws_iam_policy_document" "github_plan" {
     effect    = "Allow"
     resources = ["*"]
     actions = [
-      "apigateway:GET", "budgets:ViewBudget", "dynamodb:DescribeTable", "dynamodb:DescribeContinuousBackups", "dynamodb:ListTagsOfResource",
+      "apigateway:GET", "budgets:ViewBudget", "dynamodb:DescribeTable", "dynamodb:DescribeContinuousBackups", "dynamodb:DescribeTimeToLive", "dynamodb:ListTagsOfResource",
       "iam:GetRole", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies",
       "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:GetPolicy", "lambda:ListTags",
       "logs:DescribeLogGroups", "logs:ListTagsForResource", "s3:GetBucketAcl", "s3:GetBucketCORS",
-      "s3:GetBucketLocation", "s3:GetBucketNotification", "s3:GetBucketOwnershipControls", "s3:GetBucketPolicy",
+      "s3:GetBucketLocation", "s3:GetBucketWebsite", "s3:GetBucketNotification", "s3:GetBucketOwnershipControls", "s3:GetBucketPolicy",
       "s3:GetBucketPublicAccessBlock", "s3:GetBucketTagging", "s3:GetBucketVersioning", "s3:GetEncryptionConfiguration",
       "s3:GetLifecycleConfiguration", "s3:ListBucket", "ssm:DescribeParameters", "sts:GetCallerIdentity"
     ]
@@ -391,7 +391,7 @@ data "aws_iam_policy_document" "github_deploy" {
     sid    = "ManageStudyFlowTables"
     effect = "Allow"
     actions = [
-      "dynamodb:CreateTable", "dynamodb:DeleteTable", "dynamodb:DescribeTable", "dynamodb:DescribeContinuousBackups", "dynamodb:ListTagsOfResource",
+      "dynamodb:CreateTable", "dynamodb:DeleteTable", "dynamodb:DescribeTable", "dynamodb:DescribeContinuousBackups", "dynamodb:DescribeTimeToLive", "dynamodb:ListTagsOfResource",
       "dynamodb:TagResource", "dynamodb:UntagResource", "dynamodb:UpdateTable"
     ]
     resources = ["arn:${data.aws_partition.current.partition}:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/studyflow-*"]
@@ -401,7 +401,7 @@ data "aws_iam_policy_document" "github_deploy" {
     sid    = "ManageStudyFlowUploadBucket"
     effect = "Allow"
     actions = [
-      "s3:CreateBucket", "s3:DeleteBucket", "s3:GetBucketAcl", "s3:GetBucketCORS", "s3:GetBucketLocation", "s3:GetBucketPolicy",
+      "s3:CreateBucket", "s3:DeleteBucket", "s3:GetBucketAcl", "s3:GetBucketCORS", "s3:GetBucketLocation", "s3:GetBucketPolicy", "s3:GetBucketWebsite",
       "s3:GetBucketNotification", "s3:GetBucketOwnershipControls", "s3:GetBucketPublicAccessBlock", "s3:GetBucketTagging",
       "s3:GetBucketVersioning", "s3:GetEncryptionConfiguration", "s3:GetLifecycleConfiguration", "s3:ListBucket",
       "s3:PutBucketCORS", "s3:PutBucketNotification", "s3:PutBucketOwnershipControls", "s3:PutBucketPublicAccessBlock",
