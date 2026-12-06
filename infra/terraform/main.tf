@@ -160,16 +160,15 @@ resource "aws_iam_role_policy" "api_access" {
 }
 
 resource "aws_lambda_function" "api" {
-  function_name                  = "${var.project_name}-api"
-  description                    = "Entra-authenticated StudyFlow task API."
-  role                           = aws_iam_role.api.arn
-  handler                        = "handler.lambda_handler"
-  runtime                        = "python3.13"
-  filename                       = data.archive_file.api.output_path
-  source_code_hash               = data.archive_file.api.output_base64sha256
-  memory_size                    = 128
-  timeout                        = 10
-  reserved_concurrent_executions = 5
+  function_name    = "${var.project_name}-api"
+  description      = "Entra-authenticated StudyFlow task API."
+  role             = aws_iam_role.api.arn
+  handler          = "handler.lambda_handler"
+  runtime          = "python3.13"
+  filename         = data.archive_file.api.output_path
+  source_code_hash = data.archive_file.api.output_base64sha256
+  memory_size      = 128
+  timeout          = 10
 
   environment {
     variables = {
@@ -260,16 +259,15 @@ resource "aws_ssm_parameter" "ga4_secret" {
 }
 
 resource "aws_lambda_function" "processor" {
-  function_name                  = "${var.project_name}-upload-processor"
-  description                    = "Processes S3 ObjectCreated notifications and sends the GA4 event."
-  role                           = aws_iam_role.processor.arn
-  handler                        = "handler.lambda_handler"
-  runtime                        = "python3.13"
-  filename                       = data.archive_file.processor.output_path
-  source_code_hash               = data.archive_file.processor.output_base64sha256
-  memory_size                    = 128
-  timeout                        = 10
-  reserved_concurrent_executions = 2
+  function_name    = "${var.project_name}-upload-processor"
+  description      = "Processes S3 ObjectCreated notifications and sends the GA4 event."
+  role             = aws_iam_role.processor.arn
+  handler          = "handler.lambda_handler"
+  runtime          = "python3.13"
+  filename         = data.archive_file.processor.output_path
+  source_code_hash = data.archive_file.processor.output_base64sha256
+  memory_size      = 128
+  timeout          = 10
 
   environment {
     variables = {
