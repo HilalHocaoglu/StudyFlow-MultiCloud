@@ -4,7 +4,7 @@ import { getClientId, track } from "./analytics.js";
 import "./styles.css";
 
 const app = document.querySelector("#app");
-const state = { account: null, tasks: [], filter: "all", busy: false, notice: "" };
+const state = { account: null, tasks: [], filter: "all", busy: false, notice: "", deletePending: null };
 
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
@@ -63,7 +63,7 @@ function renderTask(task) {
     <div class="task-content"><div class="task-title-row"><h3>${title}</h3><span class="task-date ${task.dueDate ? "" : "date-empty"}"><span>◷</span>${escapeHtml(due)}</span></div>
       ${task.noteName ? `<div class="note-attachment"><span>▤</span><span>${escapeHtml(task.noteName)}</span><span class="processed-badge">eklendi</span></div>` : `<div class="task-hint">Çalışma notu ekle</div>`}
     </div>
-    <div class="task-actions"><input class="file-input" type="file" data-file-for="${taskId}" accept=".pdf,.txt,.png,.jpg,.jpeg,application/pdf,text/plain,image/png,image/jpeg" hidden /><button class="icon-button" data-action="upload" data-task="${taskId}" aria-label="Not dosyası ekle" title="Not dosyası ekle">＋<span>Not ekle</span></button><button class="icon-button delete-button" data-action="delete" data-task="${taskId}" aria-label="Görevi sil" title="Görevi sil">×</button></div>
+    <div class="task-actions"><input class="file-input" type="file" data-file-for="${taskId}" accept=".pdf,.txt,.png,.jpg,.jpeg,application/pdf,text/plain,image/png,image/jpeg" hidden /><button class="icon-button" data-action="upload" data-task="${taskId}" aria-label="Not dosyası ekle" title="Not dosyası ekle">＋<span>Not ekle</span></button>${state.deletePending === task.id ? `<span class="delete-confirm" role="group" aria-label="Görevi silme onayı"><span>Silinsin mi?</span><button class="delete-confirm-button" data-action="confirm-delete" data-task="${taskId}">Sil</button><button class="delete-cancel-button" data-action="cancel-delete" data-task="${taskId}">İptal</button></span>` : `<button class="icon-button delete-button" data-action="delete" data-task="${taskId}" aria-label="Görevi sil" title="Görevi sil">×</button>`}</div>
   </article>`;
 }
 
@@ -100,11 +100,17 @@ app.addEventListener("click", async (event) => {
       await refreshTasks();
       track(task.completed ? "task_reopened" : "task_completed");
     } else if (button.dataset.action === "delete") {
+      state.deletePending = button.dataset.task;
+      render();
+    } else if (button.dataset.action === "cancel-delete") {
+      state.deletePending = null;
+      render();
+    } else if (button.dataset.action === "confirm-delete") {
       const task = state.tasks.find((item) => item.id === button.dataset.task);
-      if (task && window.confirm(`“${task.title}” görevini silmek istiyor musun?`)) {
-        await deleteTask(task.id);
-        await refreshTasks();
-      }
+      if (!task) return;
+      state.deletePending = null;
+      await deleteTask(task.id);
+      await refreshTasks();
     }
   } catch (error) {
     notify(error.message || "İşlem tamamlanamadı.");
