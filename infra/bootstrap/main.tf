@@ -315,9 +315,9 @@ data "aws_iam_policy_document" "github_plan" {
   }
 
   statement {
-    sid       = "ListStudyFlowLambdaVersions"
+    sid       = "ReadStudyFlowLambdaMetadata"
     effect    = "Allow"
-    actions   = ["lambda:ListVersionsByFunction"]
+    actions   = ["lambda:GetFunctionCodeSigningConfig", "lambda:ListVersionsByFunction"]
     resources = ["arn:${data.aws_partition.current.partition}:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:studyflow-*"]
   }
 
