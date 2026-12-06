@@ -6,14 +6,15 @@ import {
 const config = window.STUDYFLOW_CONFIG ?? {};
 const configured = Boolean(config.tenantId && config.clientId && config.apiScope
   && config.tenantId !== "replace-at-deploy" && config.clientId !== "replace-at-deploy");
+const redirectUri = `${window.location.origin}/`;
 
 const msalApp = configured
   ? new PublicClientApplication({
       auth: {
         clientId: config.clientId,
         authority: `https://login.microsoftonline.com/${config.tenantId}`,
-        redirectUri: window.location.origin,
-        postLogoutRedirectUri: window.location.origin
+        redirectUri,
+        postLogoutRedirectUri: redirectUri
       },
       cache: { cacheLocation: BrowserCacheLocation.SessionStorage }
     })
@@ -35,7 +36,7 @@ export async function signIn() {
 
 export async function signOut() {
   const account = msalApp?.getActiveAccount();
-  if (account) await msalApp.logoutRedirect({ account, postLogoutRedirectUri: window.location.origin });
+  if (account) await msalApp.logoutRedirect({ account, postLogoutRedirectUri: redirectUri });
 }
 
 export async function getAccessToken() {

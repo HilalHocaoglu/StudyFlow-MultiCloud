@@ -1,0 +1,7 @@
+aws_region            = "us-east-1"
+aws_budget_email      = "REPLACE_WITH_APPROVED_AWS_ACCOUNT_CONTACT_EMAIL"
+azure_subscription_id = "REPLACE_WITH_AZURE_SUBSCRIPTION_ID"
+azure_tenant_id       = "REPLACE_WITH_ENTRA_TENANT_ID"
+azure_budget_email    = "REPLACE_WITH_APPROVED_AZURE_BUDGET_EMAIL"
+azure_location        = "eastus"
+azure_storage_location = "swedencentral"
