@@ -331,7 +331,7 @@ data "aws_iam_policy_document" "github_plan" {
   statement {
     sid       = "ReadStudyFlowParametersWithoutDecrypting"
     effect    = "Allow"
-    actions   = ["ssm:GetParameter"]
+    actions   = ["ssm:GetParameter", "ssm:ListTagsForResource"]
     resources = ["arn:${data.aws_partition.current.partition}:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/studyflow/*"]
   }
 
@@ -372,7 +372,7 @@ data "aws_iam_policy_document" "github_deploy" {
     sid    = "ManageStudyFlowHttpApi"
     effect = "Allow"
     actions = [
-      "apigateway:DELETE", "apigateway:GET", "apigateway:PATCH", "apigateway:POST", "apigateway:PUT"
+      "apigateway:DELETE", "apigateway:GET", "apigateway:PATCH", "apigateway:POST", "apigateway:PUT", "apigateway:TagResource", "apigateway:UntagResource"
     ]
     resources = [
       "arn:${data.aws_partition.current.partition}:apigateway:${var.aws_region}::/apis",
@@ -388,7 +388,7 @@ data "aws_iam_policy_document" "github_deploy" {
       "lambda:AddPermission", "lambda:CreateFunction", "lambda:DeleteFunction", "lambda:GetFunction",
       "lambda:GetFunctionConfiguration", "lambda:GetPolicy", "lambda:ListTags", "lambda:RemovePermission",
       "lambda:TagResource", "lambda:UntagResource", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration",
-      "logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:DescribeLogGroups",
+      "logs:CreateLogGroup", "logs:DeleteLogGroup",
       "logs:ListTagsForResource", "logs:PutRetentionPolicy", "logs:TagResource", "logs:UntagResource"
     ]
     resources = [
@@ -396,6 +396,13 @@ data "aws_iam_policy_document" "github_deploy" {
       "arn:${data.aws_partition.current.partition}:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/studyflow-*",
       "arn:${data.aws_partition.current.partition}:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/studyflow-*:log-stream:*"
     ]
+  }
+
+  statement {
+    sid       = "ListStudyFlowLambdaLogGroups"
+    effect    = "Allow"
+    actions   = ["logs:DescribeLogGroups"]
+    resources = ["*"]
   }
 
   statement {
@@ -473,7 +480,7 @@ data "aws_iam_policy_document" "github_deploy" {
   statement {
     sid       = "ManageStudyFlowSecureParameter"
     effect    = "Allow"
-    actions   = ["ssm:AddTagsToResource", "ssm:DeleteParameter", "ssm:PutParameter", "ssm:RemoveTagsFromResource"]
+    actions   = ["ssm:AddTagsToResource", "ssm:DeleteParameter", "ssm:GetParameter", "ssm:PutParameter", "ssm:RemoveTagsFromResource"]
     resources = ["arn:${data.aws_partition.current.partition}:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/studyflow/*"]
   }
 
