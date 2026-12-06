@@ -63,7 +63,7 @@ After bootstrap, add these repository **Variables** (they are public configurati
 
 Add the GA4 Measurement Protocol API secret as the GitHub **Secret** `GA4_API_SECRET`. Do not put it in Terraform variables files, source code, workflow text, or browser configuration. It is passed to Terraform as an ephemeral write-only value and stored in AWS Systems Manager Parameter Store `SecureString`.
 
-Create a GitHub Environment named `terraform-plan` and require a team maintainer to approve deployments to it. Pull-request plan jobs use that protected environment and a read-only AWS role; untrusted fork pull requests run checks but do not receive cloud credentials. Main-branch deployment uses a separate OIDC role.
+Create a GitHub Environment named `terraform-plan`; the AWS read-only plan role trusts this environment subject, while untrusted fork pull requests run checks but do not receive cloud credentials. If an independent approver is available, configure a required reviewer for this environment. Main-branch deployment uses a separate OIDC role.
 
 ## Cleanup
 
