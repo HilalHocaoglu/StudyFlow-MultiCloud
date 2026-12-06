@@ -169,7 +169,6 @@ resource "aws_lambda_function" "api" {
   source_code_hash               = data.archive_file.api.output_base64sha256
   memory_size                    = 128
   timeout                        = 10
-  reserved_concurrent_executions = 5
 
   environment {
     variables = {
@@ -269,7 +268,6 @@ resource "aws_lambda_function" "processor" {
   source_code_hash               = data.archive_file.processor.output_base64sha256
   memory_size                    = 128
   timeout                        = 10
-  reserved_concurrent_executions = 2
 
   environment {
     variables = {
