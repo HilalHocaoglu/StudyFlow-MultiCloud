@@ -22,7 +22,7 @@ terraform plan -var-file=terraform.tfvars -out=bootstrap.tfplan
 terraform apply bootstrap.tfplan
 ```
 
-Replace `ACCOUNT_ID` with the account number returned by `aws sts get-caller-identity`. Review the plan before applying: the AWS budget should be imported with no replacement, while the Azure plan should create its USD 5 budget before the resource group, low-cost LRS static site, Entra app registrations, and GitHub OIDC identities. The private versioned S3 state bucket depends on the imported AWS budget. The Azure deploy identity is scoped to the web Storage account; AWS plan and deploy identities trust only this repository's pull-request and `main` subjects respectively. Stop if the plan proposes deleting/replacing the existing budget or changing its recipient unexpectedly.
+Replace `ACCOUNT_ID` with the account number returned by `aws sts get-caller-identity`. Review the plan before applying: the AWS budget should be imported with no replacement, while the Azure plan should create its USD 5 budget before the resource group, low-cost LRS static site, Entra app registrations, and GitHub OIDC identities. The private versioned S3 state bucket depends on the imported AWS budget. The Azure deploy identity is scoped to the web Storage account; AWS plan and deploy identities trust only this repository's immutable pull-request-environment and `main` subjects. Stop if the plan proposes deleting/replacing the existing budget or changing its recipient unexpectedly.
 
 Terraform documents the `AccountID:BudgetName` import format for AWS budgets in the [AWS provider resource reference](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/budgets_budget#import).
 
@@ -64,6 +64,8 @@ After bootstrap, add these repository **Variables** (they are public configurati
 Add the GA4 Measurement Protocol API secret as the GitHub **Secret** `GA4_API_SECRET`. Do not put it in Terraform variables files, source code, workflow text, or browser configuration. It is passed to Terraform as an ephemeral write-only value and stored in AWS Systems Manager Parameter Store `SecureString`.
 
 Create a GitHub Environment named `terraform-plan`; the AWS read-only plan role trusts this environment subject, while untrusted fork pull requests run checks but do not receive cloud credentials. If an independent approver is available, configure a required reviewer for this environment. Main-branch deployment uses a separate OIDC role.
+
+This repository was created after GitHub's immutable OIDC subject rollout. Terraform defaults the owner and repository IDs to this repository's IDs (`133029216` and `1481848940`) and exposes the resulting plan/deploy subjects as outputs. For a fork or rename, update `github_repository`, `github_owner_id`, and `github_repository_id` before applying the bootstrap. See [GitHub's immutable subject claim reference](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims).
 
 ## Cleanup
 

@@ -64,5 +64,32 @@ variable "github_repository" {
   type        = string
   description = "Owner/repository slug trusted for GitHub Actions OIDC."
   default     = "HilalHocaoglu/StudyFlow-MultiCloud"
+
+  validation {
+    condition     = can(regex("^[^/]+/[^/]+$", var.github_repository))
+    error_message = "Set the GitHub repository as owner/name."
+  }
+}
+
+variable "github_owner_id" {
+  type        = string
+  description = "Immutable GitHub owner ID included in this repository's OIDC subject."
+  default     = "133029216"
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_owner_id))
+    error_message = "Set the numeric GitHub owner ID."
+  }
+}
+
+variable "github_repository_id" {
+  type        = string
+  description = "Immutable GitHub repository ID included in this repository's OIDC subject."
+  default     = "1481848940"
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_repository_id))
+    error_message = "Set the numeric GitHub repository ID."
+  }
 }
 

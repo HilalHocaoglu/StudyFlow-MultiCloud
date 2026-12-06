@@ -77,3 +77,13 @@ output "entra_spa_client_id" {
   description = "Public client ID configured in the browser application."
   value       = azuread_application.spa.client_id
 }
+
+output "github_plan_oidc_subject" {
+  description = "Immutable GitHub OIDC subject trusted by the read-only plan role."
+  value       = local.github_pr_subject
+}
+
+output "github_deploy_oidc_subject" {
+  description = "Immutable GitHub OIDC subject trusted by the main-branch deploy identities."
+  value       = local.github_main_subject
+}

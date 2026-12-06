@@ -36,6 +36,8 @@ flowchart LR
 
 The Azure-hosted browser calls the AWS API over HTTPS, so the providers exchange real application traffic. The API Gateway JWT authorizer validates the Entra issuer, audience, signature, expiry, and delegated scope before Lambda receives trusted identity claims. DynamoDB keys data by the verified tenant and user IDs.
 
+GitHub Actions uses OIDC instead of stored cloud access keys. Because GitHub moved newly created repositories to immutable subject claims, the bootstrap trust policies include the repository owner and repository IDs; Terraform outputs both exact trusted subjects for review.
+
 ## Cost and safety
 
 - A **USD 5 monthly budget alert exists in each cloud** and is managed through Terraform. AWS's alert is imported to avoid a duplicate; Azure sends email notifications to the approved account address at 85% actual and 100% forecast. Notification-only AWS Budgets and Azure Cost Management budgets/alerts have no direct fee. Alerts notify but do not cap spending. [AWS Budgets pricing](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/) · [Azure Cost Management pricing](https://azure.microsoft.com/en-us/pricing/details/cost-management/)
