@@ -3,7 +3,7 @@
 ## Before recording
 
 - Keep the deployed app open: [StudyFlow on Azure](https://stflow2c8e40b1.z1.web.core.windows.net).
-- Open GA4 Realtime, the successful [PR plan run #31](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47794100262), the successful [main deploy run #15](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47794393175), and the repository README in separate tabs.
+- Open GA4 Realtime, the successful [PR plan run #32](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47794100262), the successful [main deploy run #16](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47794393175), and the repository README in separate tabs.
 - Prepare one harmless study task and a small text note for the upload. Confirm the browser is signed in with Microsoft Entra ID.
 - In GitHub Settings and AWS Systems Manager, show only the secret name and SecureString type. Never reveal or copy the secret value.
 - Keep the Azure and AWS cost screenshots ready. The video must be no longer than 10 minutes.

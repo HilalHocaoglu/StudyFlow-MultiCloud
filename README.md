@@ -60,6 +60,12 @@ AWS's account-wide billing view shows USD 0.04 month-to-date and forecast, plus 
 
 The views use different billing scopes and may include unrelated account charges. They are a dated cost snapshot, not a billing guarantee.
 
+### Azure subscription budget evidence
+
+The Azure subscription budget is **USD 5 per month**. This portal screenshot shows **USD 0.00 evaluated spend**, a **USD 0.91 forecast**, an **85% actual-cost alert (USD 4)**, and a **100% forecast alert (USD 5)**. It documents the budget configuration; the cost screenshots above document actual account billing.
+
+![Azure subscription budget and alert thresholds, December 2026](docs/evidence/budget/azure-budget-2026-12.png)
+
 ## Deploy
 
 ### 1. Bootstrap budgets and remote state
