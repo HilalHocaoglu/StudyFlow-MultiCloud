@@ -2,7 +2,7 @@
 
 StudyFlow is a small study planner. A student signs in with Microsoft Entra ID, saves and completes tasks, and attaches a private note file. An AWS S3 `ObjectCreated` event processes each upload, updates DynamoDB, and sends a custom event to Google Analytics 4 (GA4).
 
-> **Status (2026-12-07):** The Terraform bootstrap and StudyFlow application stack are deployed. [Initial successful deployment workflow #13](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47783331757) applied the AWS stack through GitHub OIDC and published the Azure static site through Azure OIDC. [PR #14 plan workflow #30](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47785866433) passed frontend checks and a read-only AWS Terraform plan; its merge triggered a successful OIDC deployment in [workflow #14](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47786175575). End-to-end checks confirmed Microsoft Entra sign-in, task creation and persistence in DynamoDB, completion/reopen, and a signed S3 upload processed by the S3 ObjectCreated Lambda. On 2026-12-07, creating a live task produced one visible task_created event in GA4 Realtime; the server-side note_processed event had also been verified earlier. The owner rotated the GA4 Measurement Protocol secret; the deployment wrote it as Parameter Store SecureString version 2. A targeted scan of the 14 Git revisions available before this documentation update and 59 unique blobs found no AWS access-key, GitHub-token, Google API-key, private-key-header, or client-secret-assignment patterns. This pattern scan cannot prove that every possible secret format is absent. On 2026-12-07 the AWS Billing panel showed USD 0.04 month-to-date, USD 0.04 forecast, and USD 159.95 credits remaining; credits are account/offer-dependent and do not guarantee future zero charges. Azure's cost panel did not load during the 2026-12-07 check; its last verified actual amount was USD 0.0000076 on 2026-12-06. Dated cost screenshots and the demo video are still required.
+> **Status (2026-12-07):** The Terraform bootstrap and StudyFlow application stack are deployed. The latest [PR #15 plan workflow #31](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47786573362) passed frontend checks, API and event-function unit tests, both Terraform validations, and an actual read-only AWS Terraform plan. Merging that PR triggered the successful [main deployment workflow #15](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47786799088), which applied AWS through GitHub OIDC and published Azure through Azure OIDC. End-to-end checks confirmed Microsoft Entra sign-in, DynamoDB persistence, completion/reopen, and an S3 ObjectCreated upload processed by Lambda. A live task produced the custom GA4 Realtime event `task_created`; `note_processed` was verified earlier. The rotated GA4 Measurement Protocol secret is stored as Parameter Store SecureString version 2. A targeted scan of 14 Git revisions and 59 unique blobs found no common cloud/API credential patterns; see the scope limit under Deliverables. The cost screenshots and a recording checklist are now included; the video itself remains to be recorded and linked.
 
 ## Architecture
 
@@ -45,8 +45,20 @@ GitHub Actions uses OIDC instead of stored cloud access keys. Because GitHub mov
 - Expected demo scenario: one month, at most 20 students, 1,000 API calls, 20 uploads at the 2 MiB limit, and short static-site visits. The design target is **below USD 5 total** for this low-volume run; use both providers' current calculators and account billing/credit pages before applying. Static website hosting itself has no hosting fee, but Azure bills blob storage and operations; AWS API Gateway charges by use if the account's free offer/credits do not cover it. [Azure static website pricing](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-static-website) · [AWS API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/)
 - Keep the assignment below the **USD 30 project ceiling**. Eligibility for AWS free plans/credits and Azure student credits depends on this account; check the billing pages rather than assuming an offer applies. [AWS Free Tier details](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html)
 - A USD 5 budget alert is not a spending cap. Do not deploy if the account's pricing, current credits, or available AWS plan is unclear; destroy the app stack after recording.
-- **Actual cost checked (2026-12-07):** AWS Billing showed USD 0.04 month-to-date and USD 0.04 forecast, with USD 159.95 credits remaining. The console says eligible free-plan costs are covered by credits; this is not a zero usage meter or a guarantee after credits/free-plan eligibility ends. Azure's cost panel did not load on 2026-12-07; its last verified actual was USD 0.0000076 for 2026-12-06. Do not treat the previous USD 1.01 forecast as a bill or as a StudyFlow-only charge. Both USD 5 budgets alert but do not cap spending. Dated screenshots from both providers are not yet in the repository.
+- **Observed cost snapshot (2026-12-07):** Azure Cost Analysis shows actual cost **below USD 0.01** and a **USD 0.91 forecast**. AWS Billing shows **USD 0.04** month-to-date and forecast, with **USD 159.95** credits remaining. At these displayed scopes, combined actual is below USD 0.05 and combined forecast is about USD 0.95. AWS is account-wide and Azure is billing-account scoped, so neither figure is an exact StudyFlow-only charge. Credits and free-plan eligibility are account-dependent; they do not guarantee future zero charges. The screenshots below are the portal evidence. The USD 5 alerts notify but do not cap spending.
 
+
+### Cost evidence (portal screenshots, 2026-12-07)
+
+Azure's billing-account view shows actual cost below USD 0.01 and a USD 0.91 month-end forecast:
+
+![Azure Cost Analysis: actual below USD 0.01 and forecast USD 0.91](docs/evidence/cost/azure-cost-2026-12.png)
+
+AWS's account-wide billing view shows USD 0.04 month-to-date and forecast, plus USD 159.95 in account credits:
+
+![AWS Billing: current month and forecast USD 0.04, with credits remaining](docs/evidence/cost/aws-cost-2026-12.png)
+
+The views use different billing scopes and may include unrelated account charges. They are a dated cost snapshot, not a billing guarantee.
 
 ## Deploy
 
@@ -98,14 +110,14 @@ PYTHONPATH=app/processor python3 -m unittest discover -s app/processor/tests -v
 terraform fmt -check -recursive infra
 ```
 
-CI also validates both Terraform stacks. [PR #14 plan workflow #30](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47785866433) passed, and its post-merge [deployment workflow #14](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47786175575) succeeded. End-to-end Entra sign-in, DynamoDB persistence, S3 upload processing, and GA4 event checks were verified against the deployed app.
+CI also validates both Terraform stacks. [PR #15 plan workflow #31](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47786573362) passed, including the actual read-only AWS Terraform plan. Its merge triggered the successful [deployment workflow #15](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47786799088). End-to-end Entra sign-in, DynamoDB persistence, S3 upload processing, and GA4 event checks were verified against the deployed app.
 
 ## Deliverables
 
 - **Repository:** this public repository includes the app code, Terraform, workflows, architecture, deploy instructions, cost estimate, and sole-student contribution. A targeted scan of 14 available Git revisions and 59 unique blobs found no common AWS/GitHub/Google credential patterns, private-key headers, or client-secret assignments; this does not rule out every arbitrary secret format.
-- **Demo video (10 minutes maximum):** not recorded yet. Record the assignment outline after the cost screenshots are collected, then add the share link here.
-- **Actual cost screenshots:** Still required in the repository. AWS Billing showed USD 0.04 actual and forecast on 2026-12-07; Azure's cost page did not load, and its last verified actual was USD 0.0000076 on 2026-12-06. Capture both provider cost panels with date range/scope visible, then commit the screenshots here.
-- **Manual actions and justification:** the pre-existing AWS USD 5 budget was imported into Terraform to avoid duplicating the alert. GitHub repository Variables/Secrets and the `terraform-plan` Environment were configured for OIDC; the GA4 property/web stream was created in the account. Entra sign-in and API access were tested successfully. Upload the final video and dated cost screenshots to a sharing location/repository and link them here.
+- **Demo video (10 minutes maximum):** the last remaining deliverable is to record and share the video. Use the [time-boxed demo runbook](docs/demo-runbook.md), then add the unlisted/limited-access share link here.
+- **Actual cost screenshots:** captured from both provider portals and committed below. The screenshots preserve the original portal view and show the displayed period and cost values.
+- **Manual actions and justification:** the pre-existing AWS USD 5 budget was imported into Terraform to avoid a duplicate. GitHub repository Variables/Secrets and the `terraform-plan` Environment hold the OIDC configuration and GA4 secret; only their names, never values, should be shown in the recording. The GA4 property/web stream was created in Google Analytics. Entra sign-in and API access were tested successfully. The video link will be added after recording.
 - **Contributions:** Hilal is the sole student contributor; no team members are involved.
 
 ## Contributions
