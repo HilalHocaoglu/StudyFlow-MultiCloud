@@ -2,7 +2,9 @@
 
 StudyFlow is a small study planner. A student signs in with Microsoft Entra ID, saves and completes tasks, and attaches a private note file. An AWS S3 `ObjectCreated` event processes each upload, updates DynamoDB, and sends a custom event to Google Analytics 4 (GA4).
 
-> **Status (2026-12-07):** The Terraform bootstrap and StudyFlow application stack are deployed. The successful [PR #16 plan workflow #32](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47794100262) passed frontend checks, API and event-function unit tests, both Terraform validations, and an actual read-only AWS Terraform plan. Merging that PR triggered the successful [main deployment workflow #16](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47794393175), which applied AWS through GitHub OIDC and published Azure through Azure OIDC. End-to-end checks confirmed Microsoft Entra sign-in, DynamoDB persistence, completion/reopen, and an S3 ObjectCreated upload processed by Lambda. A live task produced the custom GA4 Realtime event `task_created`; `note_processed` was verified earlier. The rotated GA4 Measurement Protocol secret is stored as Parameter Store SecureString version 2. A targeted scan of 14 Git revisions and 59 unique blobs found no common cloud/API credential patterns; see the scope limit under Deliverables. The cost screenshots and a recording checklist are now included; the video itself remains to be recorded and linked.
+**Demo video (YouTube unlisted, 9:48):** [https://youtu.be/fjzKWrsLhm0](https://youtu.be/fjzKWrsLhm0)
+
+> **Status (2026-12-13):** The Terraform bootstrap and StudyFlow application stack are deployed. The successful [PR #16 plan workflow #32](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47794100262) passed frontend checks, API and event-function unit tests, both Terraform validations, and an actual read-only AWS Terraform plan. Merging that PR triggered the successful [main deployment workflow #16](https://github.com/HilalHocaoglu/StudyFlow-MultiCloud/actions/runs/47794393175), which applied AWS through GitHub OIDC and published Azure through Azure OIDC. End-to-end checks confirmed Microsoft Entra sign-in, DynamoDB persistence, completion/reopen, and an S3 ObjectCreated upload processed by Lambda. Live usage produced the custom GA4 Realtime events `task_created`, `task_completed`, `note_uploaded`, and `note_processed`. The rotated GA4 Measurement Protocol secret is stored as Parameter Store SecureString version 2. A targeted scan of Git revisions and blobs found no common cloud/API credential patterns; see the scope limit under Deliverables. The cost screenshots, [demo runbook](docs/demo-runbook.md), and unlisted [YouTube demo video (9:48)](https://youtu.be/fjzKWrsLhm0) are included.
 
 ## Architecture
 
@@ -17,7 +19,7 @@ flowchart LR
   U -->|Direct upload| S3[Private S3 bucket]
   S3 -->|ObjectCreated event| F[AWS Lambda processor]
   F --> DB
-  PS -->|IAM-limited secret read| F
+  PS[AWS SSM Parameter Store<br/>SecureString] -->|IAM-limited secret read| F
   F -->|note_processed| GA[Google Analytics 4]
   U -->|task_created, note_uploaded| GA
   GH[GitHub Actions] -->|OIDC| AWS[AWS deployment role]
@@ -121,9 +123,9 @@ CI also validates both Terraform stacks. [PR #16 plan workflow #32](https://gith
 ## Deliverables
 
 - **Repository:** this public repository includes the app code, Terraform, workflows, architecture, deploy instructions, cost estimate, and sole-student contribution. A targeted scan of 14 available Git revisions and 59 unique blobs found no common AWS/GitHub/Google credential patterns, private-key headers, or client-secret assignments; this does not rule out every arbitrary secret format.
-- **Demo video (10 minutes maximum):** the last remaining deliverable is to record and share the video. Use the [time-boxed demo runbook](docs/demo-runbook.md), then add the unlisted/limited-access share link here.
+- **Demo video (10 minutes maximum):** [StudyFlow Multi-Cloud Demo (YouTube unlisted, 9:48)](https://youtu.be/fjzKWrsLhm0), recorded following the [time-boxed demo runbook](docs/demo-runbook.md).
 - **Actual cost screenshots:** captured from both provider portals and committed below. The screenshots preserve the original portal view and show the displayed period and cost values.
-- **Manual actions and justification:** the pre-existing AWS USD 5 budget was imported into Terraform to avoid a duplicate. GitHub repository Variables/Secrets and the `terraform-plan` Environment hold the OIDC configuration and GA4 secret; only their names, never values, should be shown in the recording. The GA4 property/web stream was created in Google Analytics. Entra sign-in and API access were tested successfully. The video link will be added after recording.
+- **Manual actions and justification:** the pre-existing AWS USD 5 budget was imported into Terraform to avoid a duplicate. GitHub repository Variables/Secrets and the `terraform-plan` Environment hold the OIDC configuration and GA4 secret; only their names, never values, are shown in the recording. The GA4 property/web stream was created in Google Analytics. Entra sign-in and API access were tested successfully. The unlisted YouTube demo video link is published above.
 - **Contributions:** Hilal is the sole student contributor; no team members are involved.
 
 ## Contributions
