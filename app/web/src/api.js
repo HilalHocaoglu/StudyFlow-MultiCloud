@@ -7,7 +7,7 @@ async function request(path, { method = "GET", body, token } = {}) {
     throw new Error("API adresi dağıtım yapılandırmasında bulunamadı.");
   }
   const accessToken = token ?? await getAccessToken();
-  if (!accessToken) return null;
+  if (!accessToken) throw new Error("Oturum yenilemesi başlatıldı; Microsoft girişi tamamlanınca işlemi yeniden dene.");
   const response = await fetch(`${API_BASE}${path}`, {
     method,
     headers: {

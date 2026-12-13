@@ -39,6 +39,14 @@ export async function signOut() {
   if (account) await msalApp.logoutRedirect({ account, postLogoutRedirectUri: redirectUri });
 }
 
+function shouldUseRedirectAfterSilentFailure(error) {
+  const code = String(error?.errorCode ?? error?.code ?? "").toLowerCase();
+  const message = String(error?.message ?? "").toLowerCase();
+  const timeoutCodes = ["timed_out", "monitor_window_timeout", "monitor_iframe_timeout", "monitor_popup_timeout"];
+  return error?.name === "InteractionRequiredAuthError"
+    || timeoutCodes.some((timeoutCode) => code === timeoutCode || message.includes(timeoutCode));
+}
+
 export async function getAccessToken() {
   if (!msalApp) throw new Error("Microsoft Entra yapılandırması bulunamadı.");
   const account = msalApp.getActiveAccount() ?? msalApp.getAllAccounts()[0];
@@ -47,7 +55,8 @@ export async function getAccessToken() {
     const result = await msalApp.acquireTokenSilent({ account, scopes: [config.apiScope] });
     return result.accessToken;
   } catch (error) {
-    if (error instanceof Error && error.name === "InteractionRequiredAuthError") {
+    if (shouldUseRedirectAfterSilentFailure(error)) {
+      // Safari privacy protections can time out MSAL's hidden iframe. Retry interactively.
       await msalApp.acquireTokenRedirect({ account, scopes: [config.apiScope] });
       return "";
     }
